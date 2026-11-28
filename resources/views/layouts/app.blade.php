@@ -365,6 +365,93 @@
             transform: translateY(-2px);
         }
 
+        /* Featured events: centered, wrapping card grid (works for any card count) */
+        .event-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 1.75rem;
+        }
+
+        .event-grid-item {
+            flex: 1 1 16.5rem;
+            max-width: 20rem;
+            display: flex;
+        }
+
+        .featured-events .event-card {
+            width: 100%;
+        }
+
+        .featured-events .event-image {
+            height: auto;
+            aspect-ratio: 4 / 3;
+        }
+
+        .featured-events .event-content {
+            padding: 1.25rem 1.25rem 1.5rem;
+        }
+
+        .featured-events .event-title {
+            font-size: 1.2rem;
+            line-height: 1.3;
+            margin-bottom: 0.35rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .featured-events .event-org {
+            margin-bottom: 0.75rem;
+        }
+
+        .featured-events .event-description {
+            margin-bottom: 1.25rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .featured-events .event-meta {
+            flex-wrap: wrap;
+            gap: 0.5rem 1.25rem;
+            margin-top: auto;
+        }
+
+        .featured-events .event-tags {
+            margin-bottom: 1.25rem;
+        }
+
+        .featured-events .btn-view-details {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .featured-events {
+                padding: 3.5rem 0;
+            }
+
+            .featured-events h2 {
+                margin-bottom: 2.5rem;
+            }
+
+            .event-grid {
+                gap: 1.25rem;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .event-grid-item {
+                max-width: 24rem;
+            }
+        }
+
         /* Sustainable Future Section */
         .sustainable-section {
             background: var(--primary-teal);
