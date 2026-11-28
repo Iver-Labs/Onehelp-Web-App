@@ -279,42 +279,149 @@ class AdminController extends Controller
      */
     public function users(Request $request)
     {
-        $query = User::with(['volunteer', 'organization']);
+        $types = ['volunteer', 'organization', 'admin'];
+        $type = in_array($request->query('type'), $types, true) ? $request->query('type') : null;
+        $status = in_array($request->query('status'), ['active', 'inactive'], true) ? $request->query('status') : null;
+        $search = trim((string) $request->query('search', ''));
 
-        // Filter by user type
-        if ($request->has('type') && $request->type !== 'all') {
-            $query->where('user_type', $request->type);
+        $sorts = ['name', 'last_login', 'joined'];
+        $sort = in_array($request->query('sort'), $sorts, true) ? $request->query('sort') : 'joined';
+        $defaultDir = $sort === 'name' ? 'asc' : 'desc';
+        $dir = in_array($request->query('dir'), ['asc', 'desc'], true) ? $request->query('dir') : $defaultDir;
+
+        // Search + status apply to the list and to the tab counts; the type is the tab itself
+        $filtered = function () use ($search, $status) {
+            $query = User::query();
+            if ($search !== '') {
+                $term = '%' . $search . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('users.email', 'like', $term)
+                      ->orWhereHas('volunteer', function ($v) use ($term) {
+                          $v->where('first_name', 'like', $term)->orWhere('last_name', 'like', $term);
+                      })
+                      ->orWhereHas('organization', function ($o) use ($term) {
+                          $o->where('org_name', 'like', $term);
+                      });
+                });
+            }
+            if ($status) {
+                $query->where('users.is_active', $status === 'active');
+            }
+            return $query;
+        };
+
+        $typeCounts = $filtered()->selectRaw('user_type, COUNT(*) as total')->groupBy('user_type')->pluck('total', 'user_type');
+        $counts = ['all' => (int) $typeCounts->sum()];
+        foreach ($types as $t) {
+            $counts[$t] = (int) ($typeCounts[$t] ?? 0);
         }
 
-        // Search
-        if ($request->has('search') && $request->search) {
-            $query->where(function($q) use ($request) {
-                $q->where('email', 'like', '%' . $request->search . '%')
-                  ->orWhereHas('volunteer', function($q2) use ($request) {
-                      $q2->where('first_name', 'like', '%' . $request->search . '%')
-                         ->orWhere('last_name', 'like', '%' . $request->search . '%');
-                  })
-                  ->orWhereHas('organization', function($q2) use ($request) {
-                      $q2->where('organization_name', 'like', '%' . $request->search . '%');
-                  });
-            });
+        $query = $filtered()
+            ->select('users.*')
+            ->with([
+                'volunteer' => fn ($q) => $q->withCount('registrations'),
+                'organization' => fn ($q) => $q->withCount('events'),
+            ]);
+        if ($type) {
+            $query->where('users.user_type', $type);
         }
 
-        $users = $query->orderBy('created_at', 'desc')->paginate(15);
+        switch ($sort) {
+            case 'name':
+                // Display name = volunteer name, else organization name, else email (portable SQL, no CONCAT)
+                $query->leftJoin('volunteers', 'volunteers.user_id', '=', 'users.user_id')
+                      ->leftJoin('organizations', 'organizations.user_id', '=', 'users.user_id')
+                      ->orderByRaw("LOWER(COALESCE(volunteers.first_name, organizations.org_name, users.email)) {$dir}")
+                      ->orderByRaw("LOWER(COALESCE(volunteers.last_name, '')) {$dir}");
+                break;
+            case 'last_login':
+                // Users who never logged in always go last
+                $query->orderByRaw('CASE WHEN users.last_login IS NULL THEN 1 ELSE 0 END')
+                      ->orderBy('users.last_login', $dir);
+                break;
+            default:
+                $query->orderBy('users.created_at', $dir);
+        }
+        $query->orderBy('users.user_id', 'desc');
 
-        return view('admin.users', compact('users'));
+        $users = $query->paginate(15)->withQueryString();
+
+        return view('admin.users', compact('users', 'counts', 'type', 'status', 'search', 'sort', 'dir'));
     }
 
     /**
      * Display all organizations
      */
-    public function organizations()
+    public function organizations(Request $request)
     {
-        $organizations = Organization::with(['user', 'events'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+        $states = ['verified', 'pending', 'unverified'];
+        $state = in_array($request->query('state'), $states, true) ? $request->query('state') : null;
+        $orgType = trim((string) $request->query('org_type', ''));
+        $search = trim((string) $request->query('search', ''));
 
-        return view('admin.organizations', compact('organizations'));
+        $sorts = ['name', 'events', 'joined'];
+        $sort = in_array($request->query('sort'), $sorts, true) ? $request->query('sort') : 'joined';
+        $dir = in_array($request->query('dir'), ['asc', 'desc'], true)
+            ? $request->query('dir')
+            : ($sort === 'name' ? 'asc' : 'desc');
+
+        $hasPending = fn ($q) => $q->where('status', 'pending');
+
+        // Search + type apply to the list and the tab counts; the verification state is the tab
+        $filtered = function () use ($search, $orgType) {
+            $query = Organization::query();
+            if ($search !== '') {
+                $term = '%' . $search . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('org_name', 'like', $term)
+                      ->orWhere('contact_person', 'like', $term)
+                      ->orWhereHas('user', fn ($u) => $u->where('email', 'like', $term));
+                });
+            }
+            if ($orgType !== '') {
+                $query->where('org_type', $orgType);
+            }
+            return $query;
+        };
+        $applyState = function ($query, $state) use ($hasPending) {
+            return match ($state) {
+                'verified' => $query->where('is_verified', true),
+                'pending' => $query->where('is_verified', false)->whereHas('verifications', $hasPending),
+                'unverified' => $query->where('is_verified', false)->whereDoesntHave('verifications', $hasPending),
+                default => $query,
+            };
+        };
+
+        $counts = ['all' => $filtered()->count()];
+        foreach ($states as $s) {
+            $counts[$s] = $applyState($filtered(), $s)->count();
+        }
+
+        $today = now()->toDateString();
+        $query = $applyState($filtered(), $state)
+            ->with('user')
+            ->withCount([
+                'events',
+                'events as upcoming_events_count' => fn ($q) => $q->where('event_date', '>=', $today),
+                'eventRegistrations',
+                'verifications as pending_verifications_count' => $hasPending,
+            ]);
+
+        match ($sort) {
+            'name' => $query->orderByRaw('LOWER(org_name) ' . $dir),
+            'events' => $query->orderBy('events_count', $dir),
+            default => $query->orderBy('created_at', $dir),
+        };
+        $query->orderBy('organization_id', 'desc');
+
+        $organizations = $query->paginate(15)->withQueryString();
+
+        $orgTypes = Organization::whereNotNull('org_type')->where('org_type', '!=', '')
+            ->distinct()->orderBy('org_type')->pluck('org_type');
+
+        return view('admin.organizations', compact(
+            'organizations', 'counts', 'state', 'orgType', 'orgTypes', 'search', 'sort', 'dir'
+        ));
     }
 
     /**
@@ -385,12 +492,37 @@ class AdminController extends Controller
      */
     public function toggleUserStatus($id)
     {
-        $user = User::findOrFail($id);
+        $user = User::with(['volunteer', 'organization'])->findOrFail($id);
+
+        // Deactivating your own account would lock you out of the admin area
+        if ($user->user_id === auth()->id()) {
+            return redirect()->back()->with('error', 'You can’t deactivate your own account.');
+        }
+
         $user->is_active = !$user->is_active;
         $user->save();
 
-        $status = $user->is_active ? 'activated' : 'deactivated';
-        return redirect()->back()->with('success', "User {$status} successfully!");
+        $name = $this->userDisplayName($user);
+        return redirect()->back()->with('success', $user->is_active
+            ? "{$name} was activated and can log in again."
+            : "{$name} was deactivated and can no longer log in.");
+    }
+
+    /**
+     * Volunteer name, organization name, or email
+     */
+    private function userDisplayName(User $user): string
+    {
+        if ($user->user_type === 'volunteer' && $user->volunteer) {
+            $name = trim($user->volunteer->first_name . ' ' . $user->volunteer->last_name);
+            if ($name !== '') {
+                return $name;
+            }
+        }
+        if ($user->user_type === 'organization' && $user->organization) {
+            return $user->organization->org_name;
+        }
+        return $user->email;
     }
 
     /**
@@ -405,8 +537,9 @@ class AdminController extends Controller
             return redirect()->back()->with('error', 'You cannot delete your own account!');
         }
 
+        $name = $this->userDisplayName($user->loadMissing(['volunteer', 'organization']));
         $user->delete();
-        return redirect()->back()->with('success', 'User deleted successfully!');
+        return redirect()->back()->with('success', "{$name} was deleted.");
     }
 
     /**

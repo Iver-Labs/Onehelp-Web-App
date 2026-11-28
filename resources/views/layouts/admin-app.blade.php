@@ -37,7 +37,6 @@
         }
 
         a { color: var(--ad-teal); }
-        a:hover { color: var(--ad-ink); }
         :focus-visible { outline: 3px solid var(--ad-teal); outline-offset: 2px; }
 
         /* ================= Sidebar ================= */
@@ -84,7 +83,6 @@
             transition: background-color .15s ease, color .15s ease;
         }
         .admin-nav a i { width: 1.15rem; text-align: center; font-size: .95rem; opacity: .9; }
-        .admin-nav a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
         .admin-nav a.active { background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; }
         .admin-nav a.active::before {
             content: ""; position: absolute; left: -.85rem; top: .5rem; bottom: .5rem;
@@ -128,7 +126,6 @@
         .admin-crumbs { list-style: none; display: flex; gap: .35rem; margin: 0; padding: 0; font-size: .78rem; color: var(--ad-muted); }
         .admin-crumbs li + li::before { content: "›"; margin-right: .35rem; }
         .admin-crumbs a { color: var(--ad-muted); text-decoration: none; }
-        .admin-crumbs a:hover { color: var(--ad-ink); text-decoration: underline; }
         .admin-topbar h1 {
             margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--ad-ink);
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -139,7 +136,7 @@
             background: transparent; border: 1px solid transparent; border-radius: 999px;
             padding: .25rem .5rem .25rem .25rem; color: var(--ad-text);
         }
-        .admin-user__toggle:hover, .admin-user__toggle[aria-expanded="true"] { background: var(--ad-bg); border-color: var(--ad-line); }
+        .admin-user__toggle[aria-expanded="true"] { background: var(--ad-bg); border-color: var(--ad-line); }
         .admin-avatar {
             width: 38px; height: 38px; border-radius: 50%;
             display: grid; place-items: center;
@@ -150,10 +147,10 @@
         .admin-user__name { display: flex; flex-direction: column; line-height: 1.15; text-align: left; }
         .admin-user__name strong { font-size: .9rem; }
         .admin-user__name small { font-size: .75rem; color: var(--ad-muted); }
-        .admin-user .dropdown-menu { border-radius: 12px; border-color: var(--ad-line); box-shadow: 0 12px 32px rgba(16, 40, 56, .14); padding: .4rem; min-width: 230px; }
+        .admin-user .dropdown-menu { border-radius: 14px; border-color: var(--ad-line); box-shadow: 0 12px 32px rgba(16, 40, 56, .14); padding: 6px; min-width: 230px; }
         .admin-user .dropdown-item { border-radius: 8px; padding: .55rem .75rem; display: flex; align-items: center; gap: .6rem; color: var(--ad-text); }
-        .admin-user .dropdown-item:hover, .admin-user .dropdown-item:focus { background: var(--ad-teal-soft); color: var(--ad-ink); }
-        .admin-user .dropdown-item.text-danger:hover { background: #FBE1DD; color: #9A3324 !important; }
+        .admin-user .dropdown-item:focus-visible { background: var(--ad-teal-soft); color: var(--ad-ink); }
+        
 
         /* ================= Main ================= */
         .main-content { padding: 1.75rem 2rem 3rem; max-width: 1600px; }
@@ -225,6 +222,26 @@
             width: 44px; height: 44px; border-radius: 12px;
             display: grid; place-items: center; font-size: 1.1rem; margin-bottom: .75rem;
             background: var(--ad-teal-soft); color: var(--ad-teal);
+        }
+
+        /* Hover styling only on pointers that can hover (no stuck states after a tap) */
+        @media (hover: hover) {
+            a:hover { color: var(--ad-ink); }
+            .admin-nav a:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+            .admin-crumbs a:hover { color: var(--ad-ink); text-decoration: underline; }
+            .admin-user__toggle:hover { background: var(--ad-bg); border-color: var(--ad-line); }
+            .admin-user .dropdown-item:hover { background: var(--ad-teal-soft); color: var(--ad-ink); }
+            .admin-user .dropdown-item.text-danger:hover { background: #FBE1DD; color: #9A3324 !important; }
+        }
+
+        /* Press feedback: buttons scale to 0.96 (never when disabled), motion-safe only */
+        @media (prefers-reduced-motion: no-preference) {
+            .btn, .admin-topbar__menu, .admin-user__toggle {
+                transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out, scale .15s ease-out;
+            }
+            .btn:not(:disabled):not(.disabled):active,
+            .admin-topbar__menu:active,
+            .admin-user__toggle:active { scale: 0.96; }
         }
 
         @media (prefers-reduced-motion: reduce) {

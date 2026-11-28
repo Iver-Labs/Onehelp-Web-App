@@ -61,6 +61,14 @@ class Organization extends Model
     }
 
     /**
+     * Verification requests submitted by this organization
+     */
+    public function verifications()
+    {
+        return $this->hasMany(OrganizationVerification::class, 'organization_id', 'organization_id');
+    }
+
+    /**
      * Get all event registrations for this organization's events
      */
     public function eventRegistrations()
