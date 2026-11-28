@@ -429,21 +429,77 @@ class AdminController extends Controller
      */
     public function events(Request $request)
     {
-        $query = Event::with(['organization']);
+        $states = ['upcoming', 'past', 'cancelled'];
+        $state = in_array($request->query('state'), $states, true) ? $request->query('state') : null;
+        $orgId = $request->filled('org') && ctype_digit((string) $request->query('org')) ? (int) $request->query('org') : null;
+        $category = trim((string) $request->query('category', ''));
+        $search = trim((string) $request->query('search', ''));
 
-        // Filter by status
-        if ($request->has('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
+        $sorts = ['date', 'name', 'signups'];
+        $sort = in_array($request->query('sort'), $sorts, true) ? $request->query('sort') : 'date';
+        $dir = in_array($request->query('dir'), ['asc', 'desc'], true)
+            ? $request->query('dir')
+            : ($sort === 'name' ? 'asc' : 'desc');
+
+        $today = Carbon::today()->toDateString();
+
+        $filtered = function () use ($search, $orgId, $category) {
+            $query = Event::query();
+            if ($search !== '') {
+                $term = '%' . $search . '%';
+                $query->where(function ($q) use ($term) {
+                    $q->where('event_name', 'like', $term)
+                        ->orWhere('location', 'like', $term)
+                        ->orWhere('category', 'like', $term)
+                        ->orWhereHas('organization', fn ($o) => $o->where('org_name', 'like', $term));
+                });
+            }
+            if ($orgId !== null) {
+                $query->where('organization_id', $orgId);
+            }
+            if ($category !== '') {
+                $query->where('category', $category);
+            }
+            return $query;
+        };
+
+        $applyState = function ($query, $state) use ($today) {
+            return match ($state) {
+                'upcoming' => $query->where('status', '!=', 'cancelled')->whereDate('event_date', '>=', $today),
+                'past' => $query->where('status', '!=', 'cancelled')->whereDate('event_date', '<', $today),
+                'cancelled' => $query->where('status', 'cancelled'),
+                default => $query,
+            };
+        };
+
+        $counts = ['all' => $filtered()->count()];
+        foreach ($states as $s) {
+            $counts[$s] = $applyState($filtered(), $s)->count();
         }
 
-        // Search
-        if ($request->has('search') && $request->search) {
-            $query->where('event_name', 'like', '%' . $request->search . '%');
-        }
+        $query = $applyState($filtered(), $state)
+            ->with(['organization', 'primaryImage', 'images'])
+            ->withCount([
+                'registrations',
+                'registrations as pending_registrations_count' => fn ($q) => $q->where('status', 'pending'),
+                'registrations as approved_registrations_count' => fn ($q) => $q->where('status', 'approved'),
+            ]);
 
-        $events = $query->orderBy('event_date', 'desc')->paginate(15);
+        match ($sort) {
+            'name' => $query->orderByRaw('LOWER(event_name) ' . $dir),
+            'signups' => $query->orderBy('registered_count', $dir),
+            default => $query->orderBy('event_date', $dir),
+        };
+        $query->orderBy('event_id', 'desc');
 
-        return view('admin.events', compact('events'));
+        $events = $query->paginate(15)->withQueryString();
+        $organizationsList = Organization::orderBy('org_name')->get(['organization_id', 'org_name']);
+        $categories = Event::whereNotNull('category')->where('category', '!=', '')
+            ->distinct()->orderBy('category')->pluck('category');
+
+        return view('admin.events', compact(
+            'events', 'counts', 'state', 'orgId', 'organizationsList', 'category', 'categories', 'search', 'sort', 'dir'
+        ));
     }
 
     /**

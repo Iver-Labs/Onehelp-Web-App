@@ -1,12 +1,13 @@
 {{-- Shared styles for admin list pages (Users, Organizations): header, tabs, toolbar, table, row menu, drawer, modal. --}}
 <style>
-    .um { padding: 0; overflow: hidden; }
+    .um, .al { padding: 0; overflow: hidden; }
 
     /* Header */
     .al-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem .5rem; }
     .al-title { font-size: 1.25rem; font-weight: 800; color: var(--ad-ink); margin: 0; }
     .al-sub { margin: .15rem 0 0; font-size: .85rem; color: var(--ad-muted); font-variant-numeric: tabular-nums; }
     .al-btn { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+    .al-btn--icon { padding-inline-start: 14px; padding-inline-end: 16px; }
     .btn-outline-secondary.al-btn {
         --bs-btn-color: var(--ad-ink); --bs-btn-border-color: #D3DEE2; --bs-btn-bg: #fff;
         --bs-btn-hover-bg: var(--ad-bg); --bs-btn-hover-color: var(--ad-ink); --bs-btn-hover-border-color: var(--ad-ink);
@@ -106,7 +107,7 @@
     .al-more[aria-expanded="true"] { background: var(--ad-bg); border-color: var(--ad-line); color: var(--ad-ink); }
 
     /* Menus: outer radius = item radius (8) + menu padding (6) */
-    .al-menu { border-radius: 14px; padding: 6px; border-color: var(--ad-line); box-shadow: 0 12px 32px rgba(16, 40, 56, .14); min-width: 12rem; }
+    .al-menu { border-radius: 14px; padding: 6px; border-color: var(--ad-line); box-shadow: 0 12px 32px rgba(16, 40, 56, .14); min-width: 12rem; overscroll-behavior: contain; }
     .al-menu .dropdown-item { border-radius: 8px; display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; font-size: .9rem; color: var(--ad-text); }
     .al-menu .dropdown-item i { width: 1rem; text-align: center; color: var(--ad-muted); }
     .al-menu .dropdown-item:focus-visible { background: var(--ad-teal-soft); outline: none; }
