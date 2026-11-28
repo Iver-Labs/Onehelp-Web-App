@@ -142,13 +142,24 @@ class VolunteerController extends Controller
      */
     public function events(Request $request)
     {
-<<<<<<< HEAD
-        $query = \App\Models\Event::with(['organization', 'skills', 'images']);
+        // Only events volunteers can still join
+        $query = \App\Models\Event::with(['organization', 'skills', 'images'])
+            ->where('status', 'open')
+            ->where('event_date', '>=', now()->toDateString());
 
-        // Search
+        // Search (grouped so it doesn't bypass the other filters)
         if ($request->filled('search')) {
-            $query->where('event_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('description', 'like', '%' . $request->search . '%');
+            $term = '%' . $request->search . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('event_name', 'like', $term)
+                  ->orWhere('description', 'like', $term)
+                  ->orWhere('location', 'like', $term);
+            });
+        }
+
+        // Filter by category
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
         }
 
         // Filter by location
@@ -156,51 +167,26 @@ class VolunteerController extends Controller
             $query->where('location', $request->location);
         }
 
-        // Filter by skill (category)
+        // Filter by skill
         if ($request->filled('skill')) {
             $query->whereHas('skills', function ($q) use ($request) {
                 $q->where('skills.skill_id', $request->skill);
             });
         }
 
-        // Sorting
-        if ($request->filled('sort')) {
-            if ($request->sort == 'date_asc') {
-                $query->orderBy('event_date', 'asc');
-            } elseif ($request->sort == 'date_desc') {
-                $query->orderBy('event_date', 'desc');
-            }
-        }
+        // Sorting (soonest first by default)
+        $query->orderBy('event_date', $request->sort === 'date_desc' ? 'desc' : 'asc');
 
-        $events = $query->paginate(8);
+        $events = $query->paginate(12)->withQueryString();
 
-        $locations = \App\Models\Event::select('location')->distinct()->pluck('location');
-        $skills = \App\Models\Skill::all();
+        $openEvents = \App\Models\Event::where('status', 'open')
+            ->where('event_date', '>=', now()->toDateString());
+        $locations = (clone $openEvents)->whereNotNull('location')->distinct()->orderBy('location')->pluck('location');
+        $categories = (clone $openEvents)->whereNotNull('category')->where('category', '!=', '')
+            ->distinct()->orderBy('category')->pluck('category');
+        $skills = \App\Models\Skill::orderBy('skill_name')->get();
 
-        return view('volunteer.events', compact('events', 'locations', 'skills'));
-=======
-        $query = \App\Models\Event::with(['organization', 'primaryImage'])
-            ->where('status', 'open')
-            ->where('event_date', '>=', now());
-
-        // Filter by category
-        if ($request->has('category') && $request->category) {
-            $query->where('category', $request->category);
-        }
-
-        // Search
-        if ($request->has('search') && $request->search) {
-            $query->where(function($q) use ($request) {
-                $q->where('event_name', 'like', '%' . $request->search . '%')
-                  ->orWhere('description', 'like', '%' . $request->search . '%')
-                  ->orWhere('location', 'like', '%' . $request->search . '%');
-            });
-        }
-
-        $events = $query->orderBy('event_date', 'asc')->paginate(12);
-
-        return view('volunteer.events', compact('events'));
->>>>>>> bf643605715377de91547a4649aed863af0a426c
+        return view('volunteer.events', compact('events', 'locations', 'categories', 'skills'));
     }
 
     public function profile()
