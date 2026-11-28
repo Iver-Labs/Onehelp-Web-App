@@ -58,7 +58,7 @@
 
   if (! $user) {
       if ($canApply) {
-          $cta = ['type' => 'link', 'href' => route('login'), 'label' => 'Log in to apply', 'icon' => 'fa-right-to-bracket', 'tone' => 'primary',
+          $cta = ['type' => 'link', 'href' => route('login', ['redirect' => route('events.show', $event->event_id, false)]), 'label' => 'Log in to apply', 'icon' => 'fa-right-to-bracket', 'tone' => 'primary',
                   'note' => 'signup'];
       }
   } elseif ($user->user_type !== 'volunteer') {
@@ -66,15 +66,15 @@
   } elseif ($isRegistered) {
       $cta = match ($userRegistration->status) {
           'pending'  => ['type' => 'state', 'label' => 'Application pending', 'icon' => 'fa-hourglass-half', 'tone' => 'warning',
-                         'note' => 'The organizer is reviewing your application. Its status will update here.'],
+                         'note' => 'The organizer is reviewing your application. Its status will update here and on your dashboard.'],
           'approved' => ['type' => 'state', 'label' => "You're registered", 'icon' => 'fa-circle-check', 'tone' => 'success',
                          'note' => 'See you there! Add the event to your calendar so you don’t miss it.'],
           default    => ['type' => 'state', 'label' => 'Application not accepted', 'icon' => 'fa-circle-xmark', 'tone' => 'danger',
                          'note' => 'This one didn’t work out. Take a look at other events below.'],
       };
   } elseif ($canApply) {
-      $cta = ['type' => 'modal', 'label' => 'Apply to volunteer', 'icon' => 'fa-hand-holding-heart', 'tone' => 'primary',
-              'note' => 'The organizer reviews every application.'];
+      $cta = ['type' => 'modal', 'label' => !empty($wasCancelled) ? 'Apply again' : 'Apply to volunteer', 'icon' => 'fa-hand-holding-heart', 'tone' => 'primary',
+              'note' => !empty($wasCancelled) ? 'You previously withdrew from this event.' : 'The organizer reviews every application.'];
   }
 
   // ---- Media, organizer, links ------------------------------------------
@@ -117,8 +117,13 @@
     <div class="container ed-hero__inner">
       <nav aria-label="Breadcrumb">
         <ol class="ed-crumbs">
-          <li><a href="{{ route('home') }}">Home</a></li>
-          <li><a href="{{ route('events') }}">Events</a></li>
+          @if($user && $user->isVolunteer())
+            <li><a href="{{ route('volunteer.dashboard') }}">Dashboard</a></li>
+            <li><a href="{{ route('volunteer.events') }}">Browse Events</a></li>
+          @else
+            <li><a href="{{ route('home') }}">Home</a></li>
+            <li><a href="{{ route('events') }}">Events</a></li>
+          @endif
           <li aria-current="page">{{ \Illuminate\Support\Str::limit($event->event_name, 40) }}</li>
         </ol>
       </nav>
@@ -154,7 +159,16 @@
 
           @if(session('success'))
             <div class="ed-alert ed-alert--success" role="status">
-              <i class="fas fa-circle-check" aria-hidden="true"></i> {{ session('success') }}
+              <i class="fas fa-circle-check" aria-hidden="true"></i>
+              <div>
+                <div>{{ session('success') }}</div>
+                @if($user && $user->isVolunteer())
+                  <div class="d-flex flex-wrap gap-3 mt-1">
+                    <a href="{{ route('volunteer.dashboard') }}" class="ed-link">View in dashboard</a>
+                    <a href="{{ route('volunteer.events') }}" class="ed-link">Browse more events</a>
+                  </div>
+                @endif
+              </div>
             </div>
           @endif
           @if(session('error'))
@@ -233,6 +247,11 @@
                 <div class="ed-state ed-state--{{ $cta['tone'] }}" role="status">
                   <i class="fas {{ $cta['icon'] }}" aria-hidden="true"></i> {{ $cta['label'] }}
                 </div>
+                @if($userRegistration && !$isPast && in_array($userRegistration->status, ['pending', 'approved'], true))
+                  <button type="button" class="ed-btn ed-btn--ghost ed-btn--block mt-2" data-bs-toggle="modal" data-bs-target="#withdrawEventModal">
+                    <i class="fas fa-xmark" aria-hidden="true"></i> Withdraw application
+                  </button>
+                @endif
                 @break
               @case('info')
                 <div class="ed-state ed-state--muted">
@@ -385,6 +404,14 @@
             @endif
           </dl>
           @endif
+
+          @if($user && $user->isVolunteer() && $org && $org->user_id)
+            <div class="mt-3">
+              <a href="{{ route('volunteer.messages', ['user_id' => $org->user_id]) }}" class="ed-btn ed-btn--ghost">
+                <i class="far fa-envelope" aria-hidden="true"></i> Message organizer
+              </a>
+            </div>
+          @endif
         </section>
       </div>
     </div>
@@ -405,7 +432,10 @@
       </div>
       <div class="event-grid">
         @foreach($similarEvents as $similar)
-          @include('partials.event-card', ['event' => $similar])
+          @include('partials.event-card', [
+              'event' => $similar,
+              'registrationStatus' => $myRegistrations[$similar->event_id] ?? null,
+          ])
         @endforeach
       </div>
     </div>
@@ -462,6 +492,27 @@
   </div>
   @endif
 </div>
+
+@if($isRegistered && $userRegistration && !$isPast && in_array($userRegistration->status, ['pending', 'approved'], true))
+<div class="modal fade" id="withdrawEventModal" tabindex="-1" aria-labelledby="withdrawEventModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content ed-modal" method="POST" action="{{ route('volunteer.registrations.cancel', $userRegistration->registration_id) }}">
+      @csrf
+      <div class="modal-header">
+        <h2 class="modal-title" id="withdrawEventModalTitle">Withdraw application</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0">Are you sure you want to withdraw your application for <strong>{{ $event->event_name }}</strong>? You can apply again later if spots are open.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="ed-btn ed-btn--ghost" data-bs-dismiss="modal">Keep application</button>
+        <button type="submit" class="ed-btn ed-btn--primary">Confirm withdrawal</button>
+      </div>
+    </form>
+  </div>
+</div>
+@endif
 @endsection
 
 @push('styles')

@@ -1,7 +1,20 @@
-{{-- Event card used on the home page and in "Similar events". Expects $event. --}}
+{{-- Event card used on the home page, /events, and "Similar events". Expects $event and optional $registrationStatus. --}}
+@php
+    $registrationStatus = $registrationStatus ?? null;
+    $hasActiveRegistration = in_array($registrationStatus, ['approved', 'pending'], true);
+@endphp
 <div class="event-grid-item">
     <div class="event-card">
         <div class="event-image">
+            @if($registrationStatus === 'approved')
+                <span class="event-status-badge event-status-badge--approved">
+                    <i class="fas fa-circle-check" aria-hidden="true"></i> Registered
+                </span>
+            @elseif($registrationStatus === 'pending')
+                <span class="event-status-badge event-status-badge--pending">
+                    <i class="fas fa-hourglass-half" aria-hidden="true"></i> Pending review
+                </span>
+            @endif
             @if($event->images && $event->images->isNotEmpty())
                 <img src="{{ asset($event->images->first()->image_url) }}" alt="{{ $event->event_name }}" loading="lazy">
             @else
@@ -22,7 +35,9 @@
                 <span class="event-tag">{{ $event->category }}</span>
             </div>
             @endif
-            <a href="{{ route('events.show', $event->event_id) }}" class="btn-view-details">View Details</a>
+            <a href="{{ route('events.show', $event->event_id) }}" class="btn-view-details">
+                {{ $hasActiveRegistration ? 'View Registration' : 'View Details' }}
+            </a>
         </div>
     </div>
 </div>

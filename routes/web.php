@@ -64,9 +64,10 @@ Route::middleware(['auth'])->group(function () {
     // ===============================
     // VOLUNTEER ROUTES
     // ===============================
-    Route::prefix('volunteer')->name('volunteer.')->group(function () {
+    Route::prefix('volunteer')->name('volunteer.')->middleware('can:volunteer')->group(function () {
         Route::get('/dashboard', [VolunteerController::class, 'dashboard'])->name('dashboard');
         Route::get('/events', [VolunteerController::class, 'events'])->name('events');
+        Route::post('/registrations/{id}/cancel', [VolunteerController::class, 'cancelRegistration'])->name('registrations.cancel');
         
         // Profile routes
         Route::get('/profile', [VolunteerController::class, 'profile'])->name('profile');

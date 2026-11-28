@@ -11,8 +11,20 @@ class LoginController extends Controller
     /**
      * Show the login form
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
+        if ($request->filled('redirect')) {
+            $target = (string) $request->query('redirect');
+            $isSafeRelative = str_starts_with($target, '/')
+                && !str_starts_with($target, '//')
+                && !str_contains($target, '\\')
+                && !in_array(strtok($target, '?'), ['/login', '/logout', '/register'], true);
+
+            if ($isSafeRelative) {
+                redirect()->setIntendedUrl(url($target));
+            }
+        }
+
         return view('pages.login');
     }
 
@@ -61,14 +73,28 @@ class LoginController extends Controller
             // Update last login
             $user->updateLastLogin();
 
-            // Redirect based on user type
+            // Pull any intended URL so stale/cross-role URLs can never override a role's dashboard
+            $intended = $request->session()->pull('url.intended');
+            $intendedPath = $intended ? (parse_url($intended, PHP_URL_PATH) ?: '') : '';
+
             if ($user->isAdmin()) {
-                return redirect()->intended('/admin/dashboard');
-            } elseif ($user->isOrganization()) {
-                return redirect()->intended('/organization/dashboard');
-            } else {
-                return redirect()->intended('/');
+                return str_starts_with($intendedPath, '/admin')
+                    ? redirect()->to($intended)
+                    : redirect()->route('admin.dashboard');
             }
+
+            if ($user->isOrganization()) {
+                return str_starts_with($intendedPath, '/organization')
+                    ? redirect()->to($intended)
+                    : redirect()->route('organization.dashboard');
+            }
+
+            // Volunteers default to /volunteer/dashboard unless returning to a volunteer workspace page or event detail
+            if (str_starts_with($intendedPath, '/volunteer') || preg_match('#^/events/\d+$#', $intendedPath)) {
+                return redirect()->to($intended);
+            }
+
+            return redirect()->route('volunteer.dashboard');
         }
 
         // Log failed login attempt

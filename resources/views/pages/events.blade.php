@@ -83,7 +83,10 @@
         @if($events->isNotEmpty())
             <div class="event-grid">
                 @foreach ($events as $event)
-                    @include('partials.event-card', ['event' => $event])
+                    @include('partials.event-card', [
+                        'event' => $event,
+                        'registrationStatus' => $myRegistrations[$event->event_id] ?? null,
+                    ])
                 @endforeach
             </div>
         @else

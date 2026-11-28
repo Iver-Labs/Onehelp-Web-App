@@ -35,6 +35,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api.auth' => \App\Http\Middleware\ApiAuthMiddleware::class,
         ]);
+
+        // Redirect already-authenticated users away from guest routes (/login, /register) to their dashboard
+        $middleware->redirectUsersTo(function (\Illuminate\Http\Request $request) {
+            $user = $request->user();
+            if ($user?->isAdmin()) {
+                return route('admin.dashboard');
+            }
+            if ($user?->isOrganization()) {
+                return route('organization.dashboard');
+            }
+            return route('volunteer.dashboard');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Handle API exceptions with JSON responses

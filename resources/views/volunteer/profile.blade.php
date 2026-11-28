@@ -1,183 +1,173 @@
 @extends('layouts.volunteer-app')
 
-@section('title', 'Profile - OneHelp')
+@section('title', 'Profile & Skills - OneHelp')
+@section('page-title', 'Profile & Skills')
 
 @section('content')
-<!-- Welcome Section -->
-<div class="welcome-section">
-    <div class="welcome-header">
-        <div class="welcome-avatar">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-            </svg>
-        </div>
-        <div class="welcome-text">
-            <h1>Welcome back, {{ auth()->user()->volunteer->first_name ?? 'Volunteer' }}!</h1>
-            <p>See the difference you're making.</p>
-        </div>
-    </div>
-</div>
-
-<!-- Stats Grid -->
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-card-content">
-            <div class="stat-icon blue">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-            </div>
-            <div class="stat-info">
-                <h3>{{ $stats['totalEvents'] ?? 4 }}</h3>
-                <p>Total Events</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-card-content">
-            <div class="stat-icon beige">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-            </div>
-            <div class="stat-info">
-                <h3>{{ $stats['completedEvents'] ?? 2 }}</h3>
-                <p>Completed Events</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Success Message -->
-@if(session('success'))
-<div style="background: #D1FAE5; color: #065F46; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-size: 14px;">
-    ✓ {{ session('success') }}
-</div>
-@endif
-
-<!-- Error Messages -->
 @if($errors->any())
-<div style="background: #FEE2E2; color: #991B1B; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; font-size: 14px;">
-    <ul style="margin: 0; padding-left: 20px;">
-        @foreach($errors->all() as $error)
-        <li>{{ $error }}</li>
-        @endforeach
-    </ul>
-</div>
+    <div class="alert alert-danger mb-4" role="alert">
+        <ul class="mb-0 ps-3">
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
 @endif
 
-<!-- Profile Forms Grid -->
-<div class="content-grid">
-    <!-- Personal Information Card -->
-    <div class="card">
-        <h2 class="card-title">Personal Information</h2>
-        
-        <form method="POST" action="{{ route('volunteer.profile.update') }}" enctype="multipart/form-data" style="display: flex; flex-direction: column; align-items: center;">
-            @csrf
-            @method('PUT')
-            
-            <!-- Profile Photo -->
-            <div style="text-align: center; margin-bottom: 25px;">
-                <div style="width: 120px; height: 120px; border-radius: 50%; background: #F4D58D; margin: 0 auto 15px; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-                    @if($volunteer->profile_image)
-                        <img src="{{ asset('storage/' . $volunteer->profile_image) }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
-                    @else
-                        <svg style="width: 60px; height: 60px; color: #B8956A;" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
-                        </svg>
-                    @endif
-                </div>
-                
-                <label for="profile_image" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: white; border: 2px solid #4A5568; border-radius: 8px; cursor: pointer; font-size: 13px; color: #2C3E50; font-weight: 500;">
-                    <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    Change Photo
-                </label>
-                <input type="file" id="profile_image" name="profile_image" accept="image/*" style="display: none;">
+<div class="vp-head">
+    <div>
+        <h2 class="vp-head__title">Your volunteer profile</h2>
+        <p class="vp-head__sub">Keep your contact info and skills up to date so organizers know how you can help.</p>
+    </div>
+    <div class="vp-progress">
+        <span class="vp-progress__label">Profile completeness <strong>{{ $profileChecklist['percent'] }}%</strong></span>
+        <div class="vp-meter" role="progressbar" aria-label="Profile completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $profileChecklist['percent'] }}">
+            <span class="vp-meter__bar" style="width: {{ $profileChecklist['percent'] }}%"></span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="card h-100 mb-0" aria-labelledby="personalInfoHeading">
+            <div class="card-header">
+                <h2 id="personalInfoHeading">Personal information</h2>
             </div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('volunteer.profile.update') }}" enctype="multipart/form-data">
+                    @csrf
+                    @method('PUT')
 
-            <!-- Form Fields -->
-            <div style="width: 100%;">
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">First Name</label>
-                    <input type="text" name="first_name" value="{{ old('first_name', $volunteer->first_name) }}" required
-                           style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
-                </div>
+                    <div class="vp-photo">
+                        <div class="vp-photo__avatar">
+                            @if($volunteer->profile_image)
+                                <img src="{{ asset('storage/' . $volunteer->profile_image) }}" alt="{{ $volunteer->full_name }}">
+                            @else
+                                <i class="fas fa-user" aria-hidden="true"></i>
+                            @endif
+                        </div>
+                        <div>
+                            <label for="profile_image" class="btn btn-outline-secondary vol-btn vol-btn--icon">
+                                <i class="fas fa-camera" aria-hidden="true"></i> Change photo
+                            </label>
+                            <input type="file" id="profile_image" name="profile_image" accept="image/*" class="visually-hidden">
+                            <div class="vp-photo__hint" id="photoFileName">JPEG, PNG or GIF up to 2 MB</div>
+                        </div>
+                    </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-                    <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Age</label>
-                        <input type="number" name="age" value="{{ old('age', $volunteer->age ?? '') }}"
-                               style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="firstName" class="form-label">First name</label>
+                            <input type="text" id="firstName" name="first_name" class="form-control" value="{{ old('first_name', $volunteer->first_name) }}" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="lastName" class="form-label">Last name</label>
+                            <input type="text" id="lastName" name="last_name" class="form-control" value="{{ old('last_name', $volunteer->last_name) }}">
+                        </div>
                     </div>
-                    <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Birthday</label>
-                        <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $volunteer->date_of_birth) }}"
-                               style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
-                    </div>
-                </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-                    <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Contact No.</label>
-                        <input type="text" name="phone" value="{{ old('phone', $volunteer->phone) }}"
-                               style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="age" class="form-label">Age</label>
+                            <input type="number" id="age" name="age" min="1" max="120" class="form-control" value="{{ old('age', $volunteer->age ?? '') }}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="dob" class="form-label">Birthday</label>
+                            <input type="date" id="dob" name="date_of_birth" class="form-control" value="{{ old('date_of_birth', $volunteer->date_of_birth) }}">
+                        </div>
                     </div>
-                    <div>
-                        <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Email Address</label>
-                        <input type="email" value="{{ auth()->user()->email }}" disabled
-                               style="width: 100%; padding: 12px 16px; border: 2px solid #D1D5DB; border-radius: 20px; font-size: 14px; background: #E5E7EB; color: #6B7280;">
-                    </div>
-                </div>
 
-                <button type="submit" 
-                        style="width: 100%; padding: 12px; background: #E8D4A7; color: #2C3E50; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                    UPDATE
-                </button>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label for="phone" class="form-label">Phone number</label>
+                            <input type="text" id="phone" name="phone" class="form-control" value="{{ old('phone', $volunteer->phone) }}" placeholder="+63 9XX XXX XXXX">
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="emailReadonly" class="form-label">Email address</label>
+                            <input type="email" id="emailReadonly" class="form-control" value="{{ auth()->user()->email }}" disabled>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary vol-btn w-100">Save personal info</button>
+                </form>
             </div>
-        </form>
+        </section>
     </div>
 
-    <!-- Volunteer Information Card -->
-    <div class="card">
-        <h2 class="card-title">Volunteer Information</h2>
-        
-        <form method="POST" action="{{ route('volunteer.info.update') }}">
-            @csrf
-            @method('PUT')
-            
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Skills</label>
-                <input type="text" name="skills" value="{{ old('skills', $volunteer->skills) }}" placeholder="e.g., Teaching, Cooking, First Aid"
-                       style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
+    <div class="col-lg-6">
+        <section class="card h-100 mb-0" aria-labelledby="volInfoHeading">
+            <div class="card-header">
+                <h2 id="volInfoHeading">Skills &amp; availability</h2>
             </div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('volunteer.info.update') }}" class="d-flex flex-column h-100">
+                    @csrf
+                    @method('PUT')
 
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Interests</label>
-                <input type="text" name="interests" value="{{ old('interests', $volunteer->interests) }}" placeholder="e.g., Environment, Education, Health"
-                       style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
+                    <div class="mb-3">
+                        <label for="skillsInput" class="form-label">Skills</label>
+                        <input type="text" id="skillsInput" name="skills" class="form-control" value="{{ old('skills', $skillsText) }}" placeholder="e.g., Teaching, Cooking, First Aid">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="interestsInput" class="form-label">Interests</label>
+                        <input type="text" id="interestsInput" name="interests" class="form-control" value="{{ old('interests', $volunteer->interests) }}" placeholder="e.g., Environment, Education, Health">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="locationInput" class="form-label">Location</label>
+                        <input type="text" id="locationInput" name="location" class="form-control" value="{{ old('location', $volunteer->location) }}" placeholder="e.g., Quezon City, Metro Manila">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="availabilityInput" class="form-label">Availability</label>
+                        <input type="text" id="availabilityInput" name="availability" class="form-control" value="{{ old('availability', $volunteer->availability) }}" placeholder="e.g., Weekends, Weekdays after 5pm">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary vol-btn w-100 mt-auto">Save skills &amp; preferences</button>
+                </form>
             </div>
-
-            <div style="margin-bottom: 15px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Location</label>
-                <input type="text" name="location" value="{{ old('location', $volunteer->location) }}" placeholder="e.g., Quezon City, Metro Manila"
-                       style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #4A5568; margin-bottom: 6px;">Availability</label>
-                <input type="text" name="availability" value="{{ old('availability', $volunteer->availability) }}" placeholder="e.g., Weekends, Weekdays after 5pm"
-                       style="width: 100%; padding: 12px 16px; border: 2px solid #4A5568; border-radius: 20px; font-size: 14px; background: #F5F5F5;">
-            </div>
-
-            <button type="submit" 
-                    style="width: 100%; padding: 12px; background: #E8D4A7; color: #2C3E50; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
-                UPDATE
-            </button>
-        </form>
+        </section>
     </div>
 </div>
 @endsection
+
+@push('styles')
+<style>
+    .vp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
+    .vp-head__title { font-size: 1.55rem; font-weight: 800; color: var(--vol-ink); margin: 0; }
+    .vp-head__sub { color: var(--vol-muted); margin: .2rem 0 0; font-size: .95rem; }
+    .vp-progress { min-width: 220px; }
+    .vp-progress__label { display: flex; justify-content: space-between; gap: 1rem; font-size: .84rem; color: var(--vol-muted); margin-bottom: .4rem; font-variant-numeric: tabular-nums; }
+    .vp-progress__label strong { color: var(--vol-ink); }
+    .vp-meter { height: 7px; background: #DCE6EA; border-radius: 999px; overflow: hidden; }
+    .vp-meter__bar { display: block; height: 100%; border-radius: inherit; background: var(--vol-teal); }
+
+    .vp-photo { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--vol-line); }
+    .vp-photo__avatar {
+        width: 76px; height: 76px; border-radius: 50%; flex: none; overflow: hidden;
+        background: var(--vol-accent); color: var(--vol-ink);
+        display: grid; place-items: center; font-size: 1.8rem;
+    }
+    .vp-photo__avatar img { width: 100%; height: 100%; object-fit: cover; outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px; border-radius: inherit; }
+    .vp-photo__hint { font-size: .8rem; color: var(--vol-muted); margin-top: .4rem; }
+
+    .form-label { font-size: .84rem; font-weight: 600; color: var(--vol-ink); }
+</style>
+@endpush
+
+@push('scripts')
+<script nonce="{{ $cspNonce ?? '' }}">
+(function () {
+    var input = document.getElementById('profile_image');
+    var label = document.getElementById('photoFileName');
+    if (input && label) {
+        input.addEventListener('change', function () {
+            if (input.files && input.files.length > 0) {
+                label.textContent = 'Selected: ' + input.files[0].name;
+            }
+        });
+    }
+})();
+</script>
+@endpush

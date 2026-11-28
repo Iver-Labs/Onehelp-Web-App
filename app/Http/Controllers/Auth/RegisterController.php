@@ -77,8 +77,8 @@ class RegisterController extends Controller
             // Log the user in
             auth()->login($user);
 
-            return redirect()->route('home')
-                ->with('success', 'Registration successful! Please check your email to verify your account.');
+            return redirect()->route('volunteer.dashboard')
+                ->with('success', 'Welcome to OneHelp! Your volunteer account is ready — explore upcoming events or complete your profile.');
 
         } catch (\Exception $e) {
             DB::rollBack();
