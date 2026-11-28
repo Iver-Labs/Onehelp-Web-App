@@ -1,78 +1,155 @@
-<aside class="sidebar">
-    <!-- Logo -->
-    <a href="{{ url('/') }}" class="sidebar-logo" style="text-decoration: none; cursor: pointer;">
-        <img src="{{ asset('/images/Onehelp-dark-logo.svg') }}" alt="Logo">
-    </a>
+@php
+    $orgUser = auth()->user();
+    $orgRecord = $orgShellOrganization ?? optional($orgUser)->organization;
+    $orgName = $orgRecord->org_name ?? 'Organization';
+    $pendingApps = (int) ($orgNavCounts['pendingApplications'] ?? ($pendingCount ?? 0));
+    $unreadMessages = (int) ($orgNavCounts['unreadMessages'] ?? ($orgUser ? $orgUser->unreadMessagesCount() : 0));
 
-    <!-- Profile Card -->
-    <div class="sidebar-profile">
-        <div class="sidebar-profile-header">
-            <div class="sidebar-profile-icon">
-                @if(auth()->user()->organization && auth()->user()->organization->logo_image)
-                    <img src="{{ asset('storage/' . auth()->user()->organization->logo_image) }}" alt="Logo">
+    $orgInitials = collect(preg_split('/\s+/', trim($orgName)))->filter()->take(2)
+        ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('') ?: 'OG';
+
+    $workspaceItems = [
+        [
+            'route' => 'organization.dashboard',
+            'activePattern' => ['organization.dashboard'],
+            'icon' => 'fa-house',
+            'label' => 'Dashboard Overview',
+        ],
+        [
+            'route' => 'organization.events',
+            'activePattern' => ['organization.events', 'organization.events.edit'],
+            'icon' => 'fa-calendar-days',
+            'label' => 'My Events',
+        ],
+        [
+            'route' => 'organization.events.create',
+            'activePattern' => ['organization.events.create'],
+            'icon' => 'fa-plus-circle',
+            'label' => 'Post Event',
+        ],
+        [
+            'route' => 'organization.applications',
+            'activePattern' => ['organization.applications'],
+            'icon' => 'fa-clipboard-check',
+            'label' => 'Manage Applications',
+            'badge' => $pendingApps,
+            'badgeLabel' => 'pending',
+        ],
+        [
+            'route' => 'organization.messages',
+            'activePattern' => ['organization.messages'],
+            'icon' => 'fa-envelope',
+            'label' => 'Messages',
+            'badge' => $unreadMessages,
+            'badgeLabel' => 'unread',
+        ],
+        [
+            'route' => 'organization.analytics',
+            'activePattern' => ['organization.analytics'],
+            'icon' => 'fa-chart-line',
+            'label' => 'Analytics & Impact',
+        ],
+    ];
+
+    $accountItems = [
+        [
+            'route' => 'organization.profile',
+            'activePattern' => ['organization.profile'],
+            'icon' => 'fa-building',
+            'label' => 'Profile & Settings',
+        ],
+    ];
+@endphp
+
+<aside class="offcanvas-lg offcanvas-start org-sidebar" tabindex="-1" id="orgSidebar" aria-label="Organization navigation">
+    <div class="org-sidebar__inner">
+        <div class="org-brand">
+            <a href="{{ route('organization.dashboard') }}">
+                <img src="{{ asset('images/Onehelp-white-logo.svg') }}" alt="OneHelp">
+                <span class="org-brand__tag">Organizer</span>
+            </a>
+            <button type="button"
+                    class="btn-close btn-close-white d-lg-none"
+                    data-bs-dismiss="offcanvas"
+                    data-bs-target="#orgSidebar"
+                    aria-label="Close navigation"></button>
+        </div>
+
+        <div class="org-sidebar-orgcard">
+            <div class="org-sidebar-orgcard__avatar">
+                @if($orgRecord && $orgRecord->logo_image)
+                    <img src="{{ asset('storage/' . $orgRecord->logo_image) }}" alt="">
                 @else
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                    </svg>
+                    {{ $orgInitials }}
                 @endif
             </div>
-            <div class="sidebar-profile-info">
-                <h3>Organization<br>Dashboard</h3>
-                <p>{{ Str::limit(auth()->user()->organization->org_name ?? 'Organization', 12) }}</p>
+            <div class="org-sidebar-orgcard__meta">
+                <p class="org-sidebar-orgcard__name" title="{{ $orgName }}">{{ $orgName }}</p>
+                <p class="org-sidebar-orgcard__role">
+                    @if($orgRecord && $orgRecord->is_verified)
+                        <i class="fas fa-circle-check" aria-hidden="true" style="color: #6EE7B7;"></i>
+                        <span>Verified organization</span>
+                    @else
+                        <i class="fas fa-clock" aria-hidden="true" style="color: var(--org-accent);"></i>
+                        <span>Pending verification</span>
+                    @endif
+                </p>
             </div>
         </div>
-        
-        <!-- Logout Button -->
-        <form method="POST" action="{{ route('logout') }}" style="margin: 0;">
-            @csrf
-            <button type="submit" class="sidebar-logout">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                Logout
-            </button>
-        </form>
+
+        <div class="org-nav__label">Workspace</div>
+        <ul class="org-nav">
+            @foreach($workspaceItems as $item)
+                @php $isActive = request()->routeIs(...$item['activePattern']); @endphp
+                <li>
+                    <a href="{{ route($item['route']) }}"
+                       class="{{ $isActive ? 'active' : '' }}"
+                       @if($isActive) aria-current="page" @endif>
+                        <i class="fas {{ $item['icon'] }}" aria-hidden="true"></i>
+                        <span>{{ $item['label'] }}</span>
+                        @if(!empty($item['badge']))
+                            <span class="org-nav__badge">
+                                {{ $item['badge'] > 99 ? '99+' : $item['badge'] }}<span class="visually-hidden"> {{ $item['badgeLabel'] }}</span>
+                            </span>
+                        @endif
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+
+        <div class="org-nav__label mt-2">Organization</div>
+        <ul class="org-nav">
+            @foreach($accountItems as $item)
+                @php $isActive = request()->routeIs(...$item['activePattern']); @endphp
+                <li>
+                    <a href="{{ route($item['route']) }}"
+                       class="{{ $isActive ? 'active' : '' }}"
+                       @if($isActive) aria-current="page" @endif>
+                        <i class="fas {{ $item['icon'] }}" aria-hidden="true"></i>
+                        <span>{{ $item['label'] }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+
+        <div class="org-sidebar__footer">
+            <ul class="org-nav">
+                <li>
+                    <a href="{{ route('home') }}">
+                        <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                        <span>View public site</span>
+                    </a>
+                </li>
+                <li>
+                    <form method="POST" action="{{ route('logout') }}" class="m-0">
+                        @csrf
+                        <button type="submit">
+                            <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                            <span>Log out</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
+        </div>
     </div>
-
-    <!-- Navigation -->
-    <nav class="sidebar-nav">
-        <a href="{{ route('organization.dashboard') }}" class="sidebar-nav-item {{ request()->routeIs('organization.dashboard') ? 'active' : '' }}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-            Dashboard Overview
-        </a>
-
-        <a href="{{ route('organization.events.create') }}" class="sidebar-nav-item {{ request()->routeIs('organization.events.create') ? 'active' : '' }}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            Post Event
-        </a>
-
-        <a href="{{ route('organization.applications') }}" class="sidebar-nav-item {{ request()->routeIs('organization.applications') ? 'active' : '' }}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-            </svg>
-            Manage Applications
-            @if(isset($pendingCount) && $pendingCount > 0)
-            <span class="sidebar-nav-badge">{{ $pendingCount }}</span>
-            @endif
-        </a>
-
-        <a href="{{ route('organization.messages') }}" class="sidebar-nav-item {{ request()->routeIs('organization.messages') ? 'active' : '' }}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-            </svg>
-            Messages
-            <span class="sidebar-nav-badge">1</span>
-        </a>
-
-        <a href="{{ route('organization.analytics') }}" class="sidebar-nav-item {{ request()->routeIs('organization.analytics') ? 'active' : '' }}">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-            </svg>
-            Analytics & Impact
-        </a>
-    </nav>
 </aside>

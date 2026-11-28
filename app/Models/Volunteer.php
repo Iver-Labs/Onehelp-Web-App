@@ -36,4 +36,36 @@ class Volunteer extends Model
                     ->withPivot('proficiency_level')
                     ->withTimestamps();
     }
+
+    public function getFullNameAttribute(): string
+    {
+        $name = trim(($this->first_name ?? '') . ' ' . ($this->last_name ?? ''));
+        return $name !== '' ? $name : 'Volunteer';
+    }
+
+    /**
+     * Profile completeness breakdown across core volunteer fields.
+     */
+    public function profileCompletion(): array
+    {
+        $checks = [
+            'Profile photo' => filled($this->profile_image),
+            'Phone number' => filled($this->phone),
+            'Location' => filled($this->location),
+            'Skills' => filled($this->getRawOriginal('skills')),
+            'Interests' => filled($this->interests),
+            'Availability' => filled($this->availability),
+        ];
+
+        $completed = count(array_filter($checks));
+        $total = count($checks);
+        $missing = array_keys(array_filter($checks, fn ($done) => !$done));
+
+        return [
+            'percent' => (int) round(($completed / $total) * 100),
+            'completed' => $completed,
+            'total' => $total,
+            'missing' => $missing,
+        ];
+    }
 }

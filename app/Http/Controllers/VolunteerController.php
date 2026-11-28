@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\Volunteer;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
@@ -20,130 +22,108 @@ class VolunteerController extends Controller
     public function dashboard()
     {
         $user = Auth::user();
-        
-        // Get volunteer profile - user_id in volunteers table references user_id in users table
         $volunteer = Volunteer::where('user_id', $user->user_id)->first();
-        
+
         if (!$volunteer) {
             return redirect()->route('home')->with('error', 'Volunteer profile not found.');
         }
-        
-        // Get all approved registrations
-        $approvedRegistrations = EventRegistration::where('volunteer_id', $volunteer->volunteer_id)
-            ->where('status', 'approved')
-            ->with('event')
-            ->get();
-        
-        // Total approved events
-        $totalEvents = $approvedRegistrations->count();
-        
-        // Completed events (approved AND event date has passed)
-        $completedEvents = $approvedRegistrations->filter(function ($registration) {
-            return Carbon::parse($registration->event->event_date)->isPast();
-        })->count();
-        
-        // Get all applications (any status) for My History table
+
+        $today = Carbon::today();
+
         $applications = EventRegistration::where('volunteer_id', $volunteer->volunteer_id)
-            ->with('event')
-            ->orderBy('registered_at', 'desc')
-            ->get();
-        
-        // Calculate volunteers mobilized (mock data - replace with actual logic)
-        $volunteersMobilized = 87; // TODO: Calculate based on events attended
-        
-        // Calculate community hours
-        $communityHours = $volunteer->total_hours ?? 45;
-        
-        // Monthly Impact Stats
-        $currentMonth = Carbon::now()->month;
-        $currentYear = Carbon::now()->year;
-        
-        $monthlyRegistrations = EventRegistration::where('volunteer_id', $volunteer->volunteer_id)
-            ->whereYear('registered_at', $currentYear)
-            ->whereMonth('registered_at', $currentMonth)
-            ->with('event')
-            ->get();
-        
-        $monthlyImpact = [
-            'events' => $monthlyRegistrations->count(),
-            'hours' => $monthlyRegistrations->sum('hours_contributed') ?? 23,
-            'upcoming' => $monthlyRegistrations->filter(function($reg) {
-                return Carbon::parse($reg->event->event_date)->isFuture();
-            })->count(),
-            'certificates' => $volunteer->events_completed ?? 4,
-            'badges' => 4, // TODO: Implement badges system
-            'mobilized' => $volunteersMobilized
+            ->with(['event.organization', 'event.images', 'event.primaryImage'])
+            ->orderByDesc('registered_at')
+            ->get()
+            ->filter(fn ($reg) => $reg->event !== null)
+            ->values();
+
+        $upcomingRegistrations = $applications
+            ->filter(fn ($r) => $r->status === 'approved' && Carbon::parse($r->event->event_date)->startOfDay()->gte($today))
+            ->sortBy(fn ($r) => $r->event->event_date)
+            ->values();
+
+        $pendingRegistrations = $applications
+            ->filter(fn ($r) => $r->status === 'pending' && Carbon::parse($r->event->event_date)->startOfDay()->gte($today))
+            ->sortBy(fn ($r) => $r->event->event_date)
+            ->values();
+
+        $completedRegistrations = $applications
+            ->filter(fn ($r) => $r->status === 'approved' && Carbon::parse($r->event->event_date)->startOfDay()->lt($today));
+
+        $approvedHours = (int) $applications->where('status', 'approved')->sum('hours_contributed');
+        $stats = [
+            'upcoming' => $upcomingRegistrations->count(),
+            'pending' => $pendingRegistrations->count(),
+            'completed' => $completedRegistrations->count(),
+            'hours' => $approvedHours > 0 ? $approvedHours : (int) ($volunteer->total_hours ?? 0),
         ];
-        
-        // Recent Activity - last 10 activities
-        $recentActivities = $this->getRecentActivities($volunteer->volunteer_id);
-        
+
+        $appliedEventIds = $applications
+            ->whereIn('status', ['pending', 'approved'])
+            ->pluck('event_id')
+            ->all();
+
+        $recommendedEvents = Event::with(['organization', 'images', 'primaryImage', 'skills'])
+            ->where('status', 'open')
+            ->whereDate('event_date', '>=', $today->toDateString())
+            ->whereNotIn('event_id', $appliedEventIds)
+            ->whereColumn('registered_count', '<', 'max_volunteers')
+            ->orderBy('event_date')
+            ->take(3)
+            ->get();
+
+        $profileChecklist = $volunteer->profileCompletion();
+
         return view('volunteer.dashboard', compact(
             'volunteer',
-            'totalEvents',
-            'completedEvents',
+            'stats',
+            'upcomingRegistrations',
+            'pendingRegistrations',
             'applications',
-            'recentActivities',
-            'volunteersMobilized',
-            'communityHours',
-            'monthlyImpact'
+            'recommendedEvents',
+            'profileChecklist',
+            'today'
         ));
     }
-    
+
     /**
-     * Get recent activities for the volunteer
+     * Withdraw a pending or upcoming registration.
      */
-    private function getRecentActivities($volunteerId)
+    public function cancelRegistration(Request $request, $id)
     {
-        $activities = [];
-        
-        // Get recent registrations with their events
-        $registrations = EventRegistration::where('volunteer_id', $volunteerId)
-            ->with('event')
-            ->orderBy('updated_at', 'desc')
-            ->take(10)
-            ->get();
-        
-        foreach ($registrations as $registration) {
-            $eventName = $registration->event->event_name;
-            $date = Carbon::parse($registration->updated_at)->format('m/d/Y');
-            
-            if ($registration->status === 'approved') {
-                $activities[] = [
-                    'message' => "Application Approved for {$eventName}",
-                    'date' => $date,
-                    'type' => 'approved'
-                ];
-            } elseif ($registration->status === 'pending') {
-                $activities[] = [
-                    'message' => "Application Pending: {$eventName}",
-                    'date' => $date,
-                    'type' => 'pending'
-                ];
-            } elseif ($registration->status === 'rejected') {
-                $activities[] = [
-                    'message' => "Application Rejected for {$eventName}",
-                    'date' => $date,
-                    'type' => 'rejected'
-                ];
-            }
+        $volunteer = Volunteer::where('user_id', Auth::id())->firstOrFail();
+        $registration = EventRegistration::with('event')
+            ->where('registration_id', $id)
+            ->where('volunteer_id', $volunteer->volunteer_id)
+            ->firstOrFail();
+
+        if (in_array($registration->status, ['cancelled', 'rejected'], true)) {
+            return redirect()->back()->with('error', 'This application cannot be withdrawn.');
         }
-        
-        // Sort by date (newest first)
-        usort($activities, function($a, $b) {
-            return strtotime($b['date']) - strtotime($a['date']);
+
+        if ($registration->event && Carbon::parse($registration->event->event_date)->startOfDay()->lt(Carbon::today())) {
+            return redirect()->back()->with('error', 'Past events cannot be withdrawn.');
+        }
+
+        DB::transaction(function () use ($registration) {
+            if ($registration->status === 'approved' && $registration->event && $registration->event->registered_count > 0) {
+                $registration->event->decrement('registered_count');
+            }
+            $registration->status = 'cancelled';
+            $registration->save();
         });
-        
-        return collect($activities)->take(5);
+
+        $eventName = $registration->event->event_name ?? 'this event';
+        return redirect()->back()->with('success', "Your application for {$eventName} has been withdrawn.");
     }
-    
+
     /**
      * Display events page
      */
     public function events(Request $request)
     {
         // Only events volunteers can still join
-        $query = \App\Models\Event::with(['organization', 'skills', 'images'])
+        $query = Event::with(['organization', 'skills', 'images', 'primaryImage'])
             ->where('status', 'open')
             ->where('event_date', '>=', now()->toDateString());
 
@@ -179,14 +159,21 @@ class VolunteerController extends Controller
 
         $events = $query->paginate(12)->withQueryString();
 
-        $openEvents = \App\Models\Event::where('status', 'open')
+        $openEvents = Event::where('status', 'open')
             ->where('event_date', '>=', now()->toDateString());
         $locations = (clone $openEvents)->whereNotNull('location')->distinct()->orderBy('location')->pluck('location');
         $categories = (clone $openEvents)->whereNotNull('category')->where('category', '!=', '')
             ->distinct()->orderBy('category')->pluck('category');
         $skills = \App\Models\Skill::orderBy('skill_name')->get();
 
-        return view('volunteer.events', compact('events', 'locations', 'categories', 'skills'));
+        $volunteer = Volunteer::where('user_id', Auth::id())->first();
+        $myRegistrations = $volunteer
+            ? EventRegistration::where('volunteer_id', $volunteer->volunteer_id)
+                ->whereIn('status', ['pending', 'approved'])
+                ->pluck('status', 'event_id')
+            : collect();
+
+        return view('volunteer.events', compact('events', 'locations', 'categories', 'skills', 'myRegistrations'));
     }
 
     public function profile()
@@ -197,11 +184,11 @@ class VolunteerController extends Controller
         if (!$volunteer) {
             return redirect()->route('home')->with('error', 'Volunteer profile not found.');
         }
-        
-        // Get stats for the profile page
-        $stats = $this->getVolunteerStats($volunteer->volunteer_id);
-        
-        return view('volunteer.profile', compact('volunteer', 'stats'));
+
+        $profileChecklist = $volunteer->profileCompletion();
+        $skillsText = $volunteer->getRawOriginal('skills') ?? '';
+
+        return view('volunteer.profile', compact('volunteer', 'profileChecklist', 'skillsText'));
     }
     
     /**
@@ -218,6 +205,7 @@ class VolunteerController extends Controller
         
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
+            'last_name' => 'nullable|string|max:100',
             'age' => 'nullable|integer|min:1|max:120',
             'date_of_birth' => 'nullable|date',
             'phone' => 'nullable|string|max:20',

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1B3C53"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1.5"/>
+
+  <g transform="translate(32, 32) scale(1.07) translate(-32, -31.5)">
+    <!-- Teal lower-left fingertips peeking beneath the coral hand -->
+    <g fill="#5CA194" stroke="#1B3C53" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="10.2" y="34.2" width="4.8" height="15.5" rx="2.4" transform="rotate(44 12.6 42)"/>
+      <rect x="14.1" y="37.0" width="4.8" height="16.2" rx="2.4" transform="rotate(44 16.5 45.1)"/>
+      <rect x="18.2" y="39.6" width="4.8" height="15.5" rx="2.4" transform="rotate(44 20.6 47.3)"/>
+    </g>
+
+    <!-- Coral hand: rounded left lobe + 4 evenly spaced rounded fingers extending down-right -->
+    <g>
+      <path d="M22.2 14.2
+               C16.0 14.2 11.7 19.2 12.4 25.4
+               C12.8 29.0 15.0 31.8 18.2 35.0
+               L28.5 45.2
+               L45.2 28.5
+               L34.4 17.8
+               C31.2 14.8 26.8 14.2 22.2 14.2 Z"
+            fill="#F17C5E" stroke="#1B3C53" stroke-width="2.2" stroke-linejoin="round"/>
+      <!-- 4 crisp rounded coral fingers separated by clean navy gaps -->
+      <g fill="#F17C5E" stroke="#1B3C53" stroke-width="1.4" stroke-linejoin="round">
+        <rect x="26.0" y="32.8" width="4.4" height="16.8" rx="2.2" transform="rotate(-45 28.2 41.2)"/>
+        <rect x="30.0" y="28.8" width="4.4" height="17.2" rx="2.2" transform="rotate(-45 32.2 37.4)"/>
+        <rect x="34.0" y="24.8" width="4.4" height="16.8" rx="2.2" transform="rotate(-45 36.2 33.2)"/>
+        <rect x="37.8" y="21.0" width="4.4" height="16.0" rx="2.2" transform="rotate(-45 40.0 29.0)"/>
+      </g>
+      <!-- Seamless palm bridge over finger bases -->
+      <path d="M18.8 33.2 L24.5 38.9 L39.2 24.2 L33.2 18.2 Z" fill="#F17C5E"/>
+    </g>
+
+    <!-- Teal hand: right lobe + thumb curving across the coral palm -->
+    <path d="M41.2 11.4
+             C37.6 11.4 34.4 13.5 31.8 16.8
+             L26.9 23.0
+             C26.0 24.1 26.3 25.8 27.6 26.5
+             C30.0 27.9 32.3 27.2 34.1 25.3
+             C35.3 26.2 35.6 27.8 34.7 29.0
+             L33.2 30.8
+             L37.8 35.4
+             C39.2 36.8 41.4 36.8 42.8 35.4
+             L48.4 29.8
+             C52.1 26.0 52.8 20.1 49.7 15.6
+             C47.8 12.9 44.6 11.4 41.2 11.4 Z"
+          fill="#5CA194" stroke="#1B3C53" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -57,7 +57,9 @@ class EventPageController extends Controller
         $locations = $upcoming()->whereNotNull('location')->where('location', '!=', '')
             ->distinct()->orderBy('location')->pluck('location');
 
-        return view('pages.events', compact('events', 'categories', 'locations'));
+        $myRegistrations = $this->volunteerRegistrationStatuses();
+
+        return view('pages.events', compact('events', 'categories', 'locations', 'myRegistrations'));
     }
 
     // Show one event (for /events/{id})
@@ -67,15 +69,22 @@ class EventPageController extends Controller
         
         // Check if current user has already registered
         $isRegistered = false;
+        $wasCancelled = false;
         $userRegistration = null;
+        $myRegistrations = [];
         
         if (Auth::check() && Auth::user()->user_type === 'volunteer') {
             $volunteer = Volunteer::where('user_id', Auth::id())->first();
             if ($volunteer) {
+                $myRegistrations = EventRegistration::where('volunteer_id', $volunteer->volunteer_id)
+                    ->where('status', '!=', 'cancelled')
+                    ->pluck('status', 'event_id')
+                    ->all();
                 $userRegistration = EventRegistration::where('event_id', $event->event_id)
                     ->where('volunteer_id', $volunteer->volunteer_id)
                     ->first();
-                $isRegistered = $userRegistration !== null;
+                $wasCancelled = $userRegistration !== null && $userRegistration->status === 'cancelled';
+                $isRegistered = $userRegistration !== null && !$wasCancelled;
             }
         }
         
@@ -92,7 +101,27 @@ class EventPageController extends Controller
             ->take(3)
             ->get();
 
-        return view('pages.event-detail', compact('event', 'isRegistered', 'userRegistration', 'similarEvents'));
+        return view('pages.event-detail', compact('event', 'isRegistered', 'wasCancelled', 'userRegistration', 'similarEvents', 'myRegistrations'));
+    }
+
+    /**
+     * Active (non-cancelled) registration statuses keyed by event_id for the logged-in volunteer.
+     */
+    private function volunteerRegistrationStatuses(): array
+    {
+        if (!Auth::check() || !Auth::user()->isVolunteer()) {
+            return [];
+        }
+
+        $volunteerId = Volunteer::where('user_id', Auth::id())->value('volunteer_id');
+        if (!$volunteerId) {
+            return [];
+        }
+
+        return EventRegistration::where('volunteer_id', $volunteerId)
+            ->where('status', '!=', 'cancelled')
+            ->pluck('status', 'event_id')
+            ->all();
     }
 
     // Download the event as an iCalendar (.ics) file (for /events/{id}/calendar.ics)
@@ -172,23 +201,34 @@ class EventPageController extends Controller
             return redirect()->back()->with('error', 'Volunteer profile not found.');
         }
 
-        // Check if already registered
-        $existingRegistration = EventRegistration::where('event_id', $event->event_id)
-            ->where('volunteer_id', $volunteer->volunteer_id)
-            ->first();
-
-        if ($existingRegistration) {
-            return redirect()->back()->with('error', 'You have already registered for this event.');
+        if (Carbon::parse($event->event_date)->startOfDay()->lt(Carbon::today())) {
+            return redirect()->back()->with('error', 'This event has already ended.');
         }
 
         // Check if event is full
-        if ($event->registered_count >= $event->max_volunteers) {
+        if ($event->max_volunteers > 0 && $event->registered_count >= $event->max_volunteers) {
             return redirect()->back()->with('error', 'This event is full.');
         }
 
         // Check if event is still open
         if ($event->status !== 'open') {
             return redirect()->back()->with('error', 'This event is no longer accepting registrations.');
+        }
+
+        // Check if already registered (allow re-applying if previously withdrawn)
+        $existingRegistration = EventRegistration::where('event_id', $event->event_id)
+            ->where('volunteer_id', $volunteer->volunteer_id)
+            ->first();
+
+        if ($existingRegistration) {
+            if ($existingRegistration->status === 'cancelled') {
+                $existingRegistration->update([
+                    'status' => 'pending',
+                    'registered_at' => now(),
+                ]);
+                return redirect()->back()->with('success', 'Your application has been submitted! You can track its status from your dashboard.');
+            }
+            return redirect()->back()->with('error', 'You have already registered for this event.');
         }
 
         // Create registration
@@ -199,7 +239,7 @@ class EventPageController extends Controller
             'registered_at' => now()
         ]);
 
-        return redirect()->back()->with('success', 'Your application has been submitted successfully!');
+        return redirect()->back()->with('success', 'Your application has been submitted! You can track its status from your dashboard.');
     }
 }
 

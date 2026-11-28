@@ -6,14 +6,77 @@
 <!-- Hero Section -->
 <section class="hero-section" style="background: linear-gradient(rgba(28, 77, 94, 0.6), rgba(28, 77, 94, 0.6)), url('{{ asset('images/community_photo.jpg') }}') center/cover;">
     <div class="hero-content">
+        @auth
+            @php $heroUser = auth()->user(); @endphp
+            @if($heroUser->isVolunteer())
+                <div class="hero-eyebrow">
+                    <i class="fas fa-circle-check" aria-hidden="true"></i>
+                    <span>Welcome back, {{ optional($heroUser->volunteer)->first_name ?: 'Volunteer' }}</span>
+                </div>
+            @elseif($heroUser->isOrganization())
+                <div class="hero-eyebrow">
+                    <i class="fas fa-building" aria-hidden="true"></i>
+                    <span>Signed in as {{ optional($heroUser->organization)->org_name ?: 'Organizer' }}</span>
+                </div>
+            @elseif($heroUser->isAdmin())
+                <div class="hero-eyebrow">
+                    <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                    <span>Signed in as Administrator</span>
+                </div>
+            @endif
+        @endauth
+
         <h1>“Connecting Hearts to<br>Communities”</h1>
         <p>Empowering volunteers and organizations to<br>make a difference.</p>
-        <button class="btn-browse-events" onclick="window.location.href='{{ url('/events') }}'">Browse Events</button>
+
+        <div class="hero-actions">
+            @auth
+                @if($heroUser->isVolunteer())
+                    <a class="btn-browse-events" href="{{ route('volunteer.dashboard') }}">
+                        <i class="fas fa-table-columns" aria-hidden="true"></i>
+                        <span>Go to My Dashboard</span>
+                    </a>
+                    <a class="btn-hero-secondary" href="{{ route('events') }}">
+                        <i class="fas fa-compass" aria-hidden="true"></i>
+                        <span>Browse Events</span>
+                    </a>
+                @elseif($heroUser->isOrganization())
+                    <a class="btn-browse-events" href="{{ route('organization.dashboard') }}">
+                        <i class="fas fa-building" aria-hidden="true"></i>
+                        <span>Open Organizer Portal</span>
+                    </a>
+                    <a class="btn-hero-secondary" href="{{ route('organization.events.create') }}">
+                        <i class="fas fa-plus" aria-hidden="true"></i>
+                        <span>Create Event</span>
+                    </a>
+                @elseif($heroUser->isAdmin())
+                    <a class="btn-browse-events" href="{{ route('admin.dashboard') }}">
+                        <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                        <span>Open Admin Panel</span>
+                    </a>
+                    <a class="btn-hero-secondary" href="{{ route('events') }}">
+                        <i class="fas fa-compass" aria-hidden="true"></i>
+                        <span>Browse Events</span>
+                    </a>
+                @else
+                    <a class="btn-browse-events" href="{{ route('events') }}">Browse Events</a>
+                @endif
+            @else
+                <a class="btn-browse-events" href="{{ route('events') }}">
+                    <i class="fas fa-compass" aria-hidden="true"></i>
+                    <span>Browse Events</span>
+                </a>
+                <a class="btn-hero-secondary" href="{{ route('register') }}">
+                    <i class="fas fa-user-plus" aria-hidden="true"></i>
+                    <span>Join OneHelp</span>
+                </a>
+            @endauth
+        </div>
     </div>
-    
+
     <!-- SDG Logo at bottom right -->
-    <div style="position: absolute; bottom: 2rem; right: 2rem; z-index: 10;">
-        <img src="{{ asset('images/sdg_logo.svg') }}" alt="UN Sustainable Development Goals" style="height: 60px; width: auto;">
+    <div class="hero-sdg-badge">
+        <img src="{{ asset('images/sdg_logo.svg') }}" alt="UN Sustainable Development Goals">
     </div>
 </section>
 
@@ -59,7 +122,10 @@
         <h2>FEATURED VOLUNTEER EVENTS</h2>
         <div class="event-grid">
             @forelse($events as $event)
-                @include('partials.event-card', ['event' => $event])
+                @include('partials.event-card', [
+                    'event' => $event,
+                    'registrationStatus' => $myRegistrations[$event->event_id] ?? null,
+                ])
             @empty
             <!-- Fallback to default events if no events in database -->
             <div class="event-grid-item">

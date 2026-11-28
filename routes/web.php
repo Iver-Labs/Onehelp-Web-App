@@ -64,9 +64,10 @@ Route::middleware(['auth'])->group(function () {
     // ===============================
     // VOLUNTEER ROUTES
     // ===============================
-    Route::prefix('volunteer')->name('volunteer.')->group(function () {
+    Route::prefix('volunteer')->name('volunteer.')->middleware('can:volunteer')->group(function () {
         Route::get('/dashboard', [VolunteerController::class, 'dashboard'])->name('dashboard');
         Route::get('/events', [VolunteerController::class, 'events'])->name('events');
+        Route::post('/registrations/{id}/cancel', [VolunteerController::class, 'cancelRegistration'])->name('registrations.cancel');
         
         // Profile routes
         Route::get('/profile', [VolunteerController::class, 'profile'])->name('profile');
@@ -86,17 +87,30 @@ Route::middleware(['auth'])->group(function () {
     // ===============================
     // ORGANIZATION ROUTES
     // ===============================
-    Route::prefix('organization')->name('organization.')->group(function () {
+    Route::prefix('organization')->name('organization.')->middleware('can:organization')->group(function () {
         Route::get('/dashboard', [OrganizationController::class, 'dashboard'])->name('dashboard');
+
+        // Event management routes
+        Route::get('/events', [OrganizationController::class, 'events'])->name('events');
+        Route::get('/events/create', [OrganizationController::class, 'createEvent'])->name('events.create');
+        Route::post('/events/store', [OrganizationController::class, 'storeEvent'])->name('events.store');
+        Route::get('/events/{id}/edit', [OrganizationController::class, 'editEvent'])->name('events.edit');
+        Route::put('/events/{id}', [OrganizationController::class, 'updateEvent'])->name('events.update');
+        Route::post('/events/{id}/status', [OrganizationController::class, 'updateEventStatus'])->name('events.status');
+
+        // Applications & volunteer hours
         Route::get('/applications', [OrganizationController::class, 'applications'])->name('applications');
         Route::put('/applications/{id}', [OrganizationController::class, 'updateApplicationStatus'])->name('applications.update');
+        Route::put('/applications/{id}/hours', [OrganizationController::class, 'logVolunteerHours'])->name('applications.hours');
+
+        // Analytics & messages
         Route::get('/analytics', [OrganizationController::class, 'analytics'])->name('analytics');
         Route::get('/messages', [OrganizationController::class, 'messages'])->name('messages');
         Route::post('/messages/send', [OrganizationController::class, 'sendMessage'])->name('messages.send');
-        
-        // Event routes
-        Route::get('/events/create', [OrganizationController::class, 'createEvent'])->name('events.create');
-        Route::post('/events/store', [OrganizationController::class, 'storeEvent'])->name('events.store');
+
+        // Profile & settings
+        Route::get('/profile', [OrganizationController::class, 'profile'])->name('profile');
+        Route::put('/profile', [OrganizationController::class, 'updateProfile'])->name('profile.update');
     });
 
     // ===============================
