@@ -365,6 +365,132 @@
             transform: translateY(-2px);
         }
 
+        /* Visible attribution for licensed photos (partials/photo-credit) */
+        .event-image { position: relative; }
+
+        .photo-credit {
+            position: absolute;
+            right: .5rem;
+            bottom: .5rem;
+            z-index: 1;
+            max-width: calc(100% - 1rem);
+            padding: .15rem .5rem;
+            border-radius: 8px;
+            background: rgba(15, 35, 50, .8);
+            color: #fff;
+            font-size: .68rem;
+            line-height: 1.45;
+            letter-spacing: .01em;
+            text-align: right;
+            /* Wraps instead of truncating: the license must stay readable */
+        }
+
+        .photo-credit a {
+            white-space: nowrap; /* never split "CC BY 2.0" or the author's name */
+            color: #fff;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .photo-credit a:hover,
+        .photo-credit a:focus-visible {
+            color: var(--accent-yellow);
+        }
+
+        .photo-credit--hero {
+            top: 1rem;
+            right: 1rem;
+            bottom: auto;
+            font-size: .72rem;
+        }
+
+        /* Featured events: centered, wrapping card grid (works for any card count) */
+        .event-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 1.75rem;
+        }
+
+        .event-grid-item {
+            flex: 1 1 16.5rem;
+            max-width: 20rem;
+            display: flex;
+        }
+
+        :is(.featured-events, .event-browse) .event-card {
+            width: 100%;
+        }
+
+        :is(.featured-events, .event-browse) .event-image {
+            height: auto;
+            aspect-ratio: 4 / 3;
+        }
+
+        :is(.featured-events, .event-browse) .event-content {
+            padding: 1.25rem 1.25rem 1.5rem;
+        }
+
+        :is(.featured-events, .event-browse) .event-title {
+            font-size: 1.2rem;
+            line-height: 1.3;
+            margin-bottom: 0.35rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        :is(.featured-events, .event-browse) .event-org {
+            margin-bottom: 0.75rem;
+        }
+
+        :is(.featured-events, .event-browse) .event-description {
+            margin-bottom: 1.25rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        :is(.featured-events, .event-browse) .event-meta {
+            flex-wrap: wrap;
+            gap: 0.5rem 1.25rem;
+            margin-top: auto;
+        }
+
+        :is(.featured-events, .event-browse) .event-tags {
+            margin-bottom: 1.25rem;
+        }
+
+        :is(.featured-events, .event-browse) .btn-view-details {
+            display: block;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .featured-events {
+                padding: 3.5rem 0;
+            }
+
+            .featured-events h2 {
+                margin-bottom: 2.5rem;
+            }
+
+            .event-grid {
+                gap: 1.25rem;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .event-grid-item {
+                max-width: 24rem;
+            }
+        }
+
         /* Sustainable Future Section */
         .sustainable-section {
             background: var(--primary-teal);

@@ -22,6 +22,7 @@ Route::view('/about', 'pages.about')->name('about');
 // Events Pages
 Route::get('/events', [EventPageController::class, 'index'])->name('events');
 Route::get('/events/{id}', [EventPageController::class, 'show'])->name('events.show');
+Route::get('/events/{id}/calendar.ics', [EventPageController::class, 'calendar'])->name('events.calendar');
 Route::post('/events/{id}/register', [EventPageController::class, 'register'])->name('events.register')->middleware('auth');
 
 

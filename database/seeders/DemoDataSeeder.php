@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Volunteer;
 use App\Models\Organization;
 use App\Models\Event;
+use App\Models\EventImage;
 use App\Models\Skill;
 use App\Models\Notification;
 
@@ -123,7 +124,7 @@ class DemoDataSeeder extends Seeder
         ]);
 
         // Create Events
-        Event::create([
+        $foodBank = Event::create([
             'organization_id' => $org1->organization_id,
             'event_name' => 'Food Bank Volunteer Day',
             'description' => 'Help sort and pack food for families in need',
@@ -137,7 +138,7 @@ class DemoDataSeeder extends Seeder
             'created_at' => now(),
         ]);
 
-        Event::create([
+        $beachCleanup = Event::create([
             'organization_id' => $org1->organization_id,
             'event_name' => 'Beach Cleanup Initiative',
             'description' => 'Clean up our local beach and protect marine life',
@@ -151,7 +152,7 @@ class DemoDataSeeder extends Seeder
             'created_at' => now(),
         ]);
 
-        Event::create([
+        $youthTutoring = Event::create([
             'organization_id' => $org2->organization_id,
             'event_name' => 'Youth Tutoring Program',
             'description' => 'Tutor students in math and reading',
@@ -163,6 +164,39 @@ class DemoDataSeeder extends Seeder
             'max_volunteers' => 15,
             'status' => 'open',
             'created_at' => now(),
+        ]);
+
+        // Attach cover photos (free-licensed, see public/images/events/CREDITS.md)
+        EventImage::create([
+            'event_id' => $foodBank->event_id,
+            'image_url' => 'images/events/food-bank-volunteer-day.jpg',
+            'is_primary' => true,
+        ]);
+
+        EventImage::create([
+            'event_id' => $beachCleanup->event_id,
+            'image_url' => 'images/events/beach-cleanup-initiative.jpg',
+            'is_primary' => true,
+        ]);
+
+        EventImage::create([
+            'event_id' => $youthTutoring->event_id,
+            'image_url' => 'images/events/youth-tutoring-program.jpg',
+            'is_primary' => true,
+        ]);
+
+        // Skills each event asks for (is_required = false means "nice to have")
+        $skillIds = Skill::pluck('skill_id', 'skill_name');
+        $foodBank->skills()->attach([
+            $skillIds['Cooking'] => ['is_required' => false],
+            $skillIds['Event Planning'] => ['is_required' => false],
+        ]);
+        $beachCleanup->skills()->attach([
+            $skillIds['First Aid'] => ['is_required' => false],
+        ]);
+        $youthTutoring->skills()->attach([
+            $skillIds['Teaching'] => ['is_required' => true],
+            $skillIds['Social Media'] => ['is_required' => false],
         ]);
 
         // Create Notifications
