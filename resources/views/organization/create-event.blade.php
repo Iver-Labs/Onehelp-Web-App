@@ -108,7 +108,7 @@
                 onfocus="this.style.borderColor='#7CB5B3'" 
                 onblur="this.style.borderColor='#E5E7EB'"
             >
-                <option value="">Select category...</option>
+                <option value="">Select category…</option>
                 <option value="Education" {{ old('category') == 'Education' ? 'selected' : '' }}>Education</option>
                 <option value="Environment" {{ old('category') == 'Environment' ? 'selected' : '' }}>Environment</option>
                 <option value="Health" {{ old('category') == 'Health' ? 'selected' : '' }}>Health</option>

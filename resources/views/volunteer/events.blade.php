@@ -39,7 +39,7 @@
                 </select>
             </div>
             <div class="d-flex gap-2 align-items-center">
-                <input type="search" name="search" class="form-control" placeholder="Search events..." value="{{ request('search') }}" aria-label="Search events">
+                <input type="search" name="search" class="form-control" placeholder="Search events…" value="{{ request('search') }}" aria-label="Search events">
                 <button type="submit" class="btn-primary">Filter</button>
                 @if(request()->hasAny(['search', 'category', 'skill', 'location', 'sort']))
                     <a href="{{ route('volunteer.events') }}" class="btn-clear">Clear</a>

@@ -119,7 +119,7 @@
                                             <div class="mb-3">
                                                 <label for="admin_notes" class="form-label">Admin Notes (Optional):</label>
                                                 <textarea name="admin_notes" id="admin_notes" class="form-control" rows="3" 
-                                                          placeholder="Add any notes about this verification...">{{ $verification->admin_notes }}</textarea>
+                                                          placeholder="Add any notes about this verification…">{{ $verification->admin_notes }}</textarea>
                                             </div>
                                         </div>
                                         <div class="modal-footer">

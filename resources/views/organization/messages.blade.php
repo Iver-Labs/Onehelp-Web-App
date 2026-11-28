@@ -30,7 +30,7 @@
             <!-- Search Header -->
             <div style="padding: 20px; border-bottom: 2px solid #E5E7EB;">
                 <h2 style="font-size: 18px; font-weight: 600; color: #2C3E50; margin-bottom: 12px;">Messages</h2>
-                <input type="text" placeholder="Search conversations..." 
+                <input type="text" placeholder="Search conversations…" 
                        style="width: 100%; padding: 10px 14px; border: 2px solid #D1D5DB; border-radius: 12px; font-size: 13px;">
             </div>
 
@@ -137,7 +137,7 @@
                     <form method="POST" action="{{ route('organization.messages.send') }}" style="display: flex; gap: 12px; align-items: center;">
                         @csrf
                         <input type="hidden" name="receiver_id" value="{{ $selectedUser->user_id }}">
-                        <input type="text" name="message" placeholder="Type your message..." required
+                        <input type="text" name="message" placeholder="Type your message…" required
                                style="flex: 1; padding: 12px 16px; border: 2px solid #D1D5DB; border-radius: 12px; font-size: 14px; outline: none;">
                         <button type="submit" 
                                 style="padding: 12px 24px; background: #7CB5B3; color: white; border: none; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;">

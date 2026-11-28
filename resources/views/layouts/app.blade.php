@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'OneHelp - Connecting Hearts to Communities')</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    @include('partials.typography')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
@@ -25,7 +26,6 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: var(--text-dark);
             overflow-x: hidden;
         }
@@ -41,7 +41,6 @@
             color: white !important;
             font-weight: 700;
             font-size: 1.5rem;
-            letter-spacing: 0.5px;
             padding: 0.5rem 0;
             display: flex;
             align-items: center;
@@ -62,7 +61,7 @@
             transition: all 0.3s ease;
             text-transform: uppercase;
             font-size: 0.85rem;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.05em;
         }
 
         .nav-link:hover {
@@ -147,7 +146,7 @@
             font-weight: 700;
             transition: all 0.3s ease;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.05em;
             box-shadow: 0 5px 20px rgba(244, 213, 141, 0.4);
         }
 
