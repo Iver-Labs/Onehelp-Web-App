@@ -365,6 +365,45 @@
             transform: translateY(-2px);
         }
 
+        /* Visible attribution for licensed photos (partials/photo-credit) */
+        .event-image { position: relative; }
+
+        .photo-credit {
+            position: absolute;
+            right: .5rem;
+            bottom: .5rem;
+            z-index: 1;
+            max-width: calc(100% - 1rem);
+            padding: .15rem .5rem;
+            border-radius: 8px;
+            background: rgba(15, 35, 50, .8);
+            color: #fff;
+            font-size: .68rem;
+            line-height: 1.45;
+            letter-spacing: .01em;
+            text-align: right;
+            /* Wraps instead of truncating: the license must stay readable */
+        }
+
+        .photo-credit a {
+            white-space: nowrap; /* never split "CC BY 2.0" or the author's name */
+            color: #fff;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .photo-credit a:hover,
+        .photo-credit a:focus-visible {
+            color: var(--accent-yellow);
+        }
+
+        .photo-credit--hero {
+            top: 1rem;
+            right: 1rem;
+            bottom: auto;
+            font-size: .72rem;
+        }
+
         /* Featured events: centered, wrapping card grid (works for any card count) */
         .event-grid {
             display: flex;

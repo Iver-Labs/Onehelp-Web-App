@@ -7,6 +7,7 @@
             @else
                 <img src="{{ asset('images/community_photo.jpg') }}" alt="{{ $event->event_name }}" loading="lazy">
             @endif
+            @include('partials.photo-credit', ['path' => optional($event->images->first())->image_url])
         </div>
         <div class="event-content">
             <h3 class="event-title">{{ $event->event_name }}</h3>

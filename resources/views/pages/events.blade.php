@@ -55,6 +55,7 @@
                     <img src="{{ asset('images/community_photo.jpg') }}" 
                         alt="{{ $event->event_name }}">
                     @endif
+                    @include('partials.photo-credit', ['path' => optional($event->images->first())->image_url])
                 </div>
 
                 <div class="event-content p-3 text-center">

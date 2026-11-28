@@ -112,6 +112,7 @@
   <header class="ed-hero">
     <img class="ed-hero__img" src="{{ $coverUrl }}" alt="" fetchpriority="high">
     <div class="ed-hero__shade" aria-hidden="true"></div>
+    @include('partials.photo-credit', ['path' => optional($images->first())->image_url, 'class' => 'photo-credit--hero'])
 
     <div class="container ed-hero__inner">
       <nav aria-label="Breadcrumb">
@@ -326,9 +327,12 @@
           <h2 class="ed-h2" id="photosHeading">Photos</h2>
           <div class="ed-gallery">
             @foreach($images as $image)
-              <a href="{{ asset($image->image_url) }}" target="_blank" rel="noopener" class="ed-gallery__item">
-                <img src="{{ asset($image->image_url) }}" alt="Photo {{ $loop->iteration }} from {{ $event->event_name }}" loading="lazy">
-              </a>
+              <figure class="ed-gallery__fig">
+                <a href="{{ asset($image->image_url) }}" target="_blank" rel="noopener" class="ed-gallery__item">
+                  <img src="{{ asset($image->image_url) }}" alt="Photo {{ $loop->iteration }} from {{ $event->event_name }}" loading="lazy">
+                </a>
+                @include('partials.photo-credit', ['path' => $image->image_url])
+              </figure>
             @endforeach
           </div>
         </section>
@@ -667,6 +671,7 @@
   .ed-gallery__item { display: block; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; }
   .ed-gallery__item img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
   .ed-gallery__item:hover img { transform: scale(1.04); }
+  .ed-gallery__fig { position: relative; margin: 0; }
 
   /* ---------- Organizer ---------- */
   .ed-org { display: flex; align-items: center; gap: 1rem; }
@@ -741,7 +746,7 @@
     .ed-page:has(.ed-mobilebar) { padding-bottom: 76px; }
   }
   @media (max-width: 575.98px) {
-    .ed-hero__inner { padding-bottom: 4rem; }
+    .ed-hero__inner { padding-top: 3rem; padding-bottom: 4rem; } /* clears the photo credit */
     .ed-body { margin-top: -2.5rem; padding-bottom: 2.5rem; }
     .ed-actions { flex-direction: column; }
     .ed-similar { padding-bottom: 3rem; }
