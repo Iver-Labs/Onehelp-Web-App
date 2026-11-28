@@ -547,31 +547,41 @@ class AdminController extends Controller
      */
     public function analytics()
     {
-        // Get data for charts
+        $start = Carbon::now()->startOfMonth()->subMonths(5);
+        $end = Carbon::now()->startOfMonth();
+        $period = $start->year === $end->year
+            ? $start->format('M') . ' – ' . $end->format('M Y')
+            : $start->format('M Y') . ' – ' . $end->format('M Y');
+
+        $eventStats = $this->getEventStatsData();
+        $totalEvents = array_sum($eventStats);
+
         $chartData = [
-            'userGrowth' => $this->getUserGrowthData(),
-            'eventStats' => $this->getEventStatsData(),
-            'registrationTrends' => $this->getRegistrationTrendsData(),
+            'userGrowth' => $this->getUserGrowthData($start),
+            'eventStats' => $eventStats,
+            'registrationTrends' => $this->getRegistrationTrendsData($start),
             'topOrganizations' => $this->getTopOrganizationsData(),
         ];
 
-        return view('admin.analytics', compact('chartData'));
+        return view('admin.analytics', compact('chartData', 'period', 'totalEvents'));
     }
 
-    private function getUserGrowthData()
+    private function getUserGrowthData(Carbon $start)
     {
         $months = [];
+        $short = [];
         $volunteers = [];
         $organizations = [];
 
-        for ($i = 5; $i >= 0; $i--) {
-            $date = Carbon::now()->subMonths($i);
+        for ($i = 0; $i < 6; $i++) {
+            $date = $start->copy()->addMonths($i);
             $months[] = $date->format('M Y');
-            
+            $short[] = $date->format('M');
+
             $volunteers[] = Volunteer::whereYear('created_at', $date->year)
                 ->whereMonth('created_at', $date->month)
                 ->count();
-                
+
             $organizations[] = Organization::whereYear('created_at', $date->year)
                 ->whereMonth('created_at', $date->month)
                 ->count();
@@ -579,29 +589,34 @@ class AdminController extends Controller
 
         return [
             'labels' => $months,
+            'short' => $short,
             'volunteers' => $volunteers,
-            'organizations' => $organizations
+            'organizations' => $organizations,
         ];
     }
 
     private function getEventStatsData()
     {
+        $today = Carbon::today();
+
         return [
-            'open' => Event::where('status', 'open')->count(),
-            'closed' => Event::where('status', 'closed')->count(),
+            'upcoming' => Event::where('status', '!=', 'cancelled')->whereDate('event_date', '>=', $today)->count(),
+            'past' => Event::where('status', '!=', 'cancelled')->whereDate('event_date', '<', $today)->count(),
             'cancelled' => Event::where('status', 'cancelled')->count(),
         ];
     }
 
-    private function getRegistrationTrendsData()
+    private function getRegistrationTrendsData(Carbon $start)
     {
         $months = [];
+        $short = [];
         $registrations = [];
 
-        for ($i = 5; $i >= 0; $i--) {
-            $date = Carbon::now()->subMonths($i);
+        for ($i = 0; $i < 6; $i++) {
+            $date = $start->copy()->addMonths($i);
             $months[] = $date->format('M Y');
-            
+            $short[] = $date->format('M');
+
             $registrations[] = EventRegistration::whereYear('created_at', $date->year)
                 ->whereMonth('created_at', $date->month)
                 ->count();
@@ -609,7 +624,8 @@ class AdminController extends Controller
 
         return [
             'labels' => $months,
-            'data' => $registrations
+            'short' => $short,
+            'data' => $registrations,
         ];
     }
 
@@ -619,10 +635,12 @@ class AdminController extends Controller
             ->orderBy('events_count', 'desc')
             ->take(5)
             ->get()
-            ->map(function($org) {
+            ->filter(fn ($org) => $org->events_count > 0)
+            ->values()
+            ->map(function ($org) {
                 return [
                     'name' => $org->organization_name,
-                    'events' => $org->events_count
+                    'events' => (int) $org->events_count,
                 ];
             });
     }
