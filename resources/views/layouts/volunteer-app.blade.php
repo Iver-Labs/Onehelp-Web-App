@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'OneHelp - Volunteer Dashboard')</title>
     
+    @include('partials.typography')
     <style>
         * {
             margin: 0;
@@ -14,7 +15,6 @@
         }
 
         body {
-            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
             background: #90C7D0;
             overflow-x: hidden;
         }
@@ -96,7 +96,7 @@
 
         .sidebar-profile-info h3 {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             line-height: 1.2;
         }
@@ -219,7 +219,7 @@
 
         .welcome-text h1 {
             font-size: 28px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             margin-bottom: 2px;
         }
@@ -323,7 +323,7 @@
 
         .card-title {
             font-size: 18px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             margin-bottom: 20px;
         }

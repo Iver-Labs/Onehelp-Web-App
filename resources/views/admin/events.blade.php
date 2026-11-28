@@ -24,7 +24,7 @@
                     </select>
                 </div>
                 <div class="col-md-6">
-                    <input type="text" name="search" class="form-control" placeholder="Search events..." value="{{ request('search') }}">
+                    <input type="text" name="search" class="form-control" placeholder="Search events…" value="{{ request('search') }}">
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-primary w-100">

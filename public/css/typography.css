@@ -1,0 +1,87 @@
+/*
+ * OneHelp typography: shared by every layout (public site, volunteer,
+ * organization and admin).
+ *
+ * Nunito (headings): rounded, matches the OneHelp logo. Weights 500-800.
+ * Inter (body and UI): legible at small sizes, tabular figures. Weights 400-800.
+ *
+ * Both are self-hosted variable fonts under the SIL Open Font License
+ * (public/fonts/OFL-*.txt), so no third-party font requests are made.
+ * Latin and Latin Extended subsets; the browser downloads only what a
+ * page uses.
+ */
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../fonts/inter-latin-var.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url("../fonts/inter-latin-ext-var.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("../fonts/nunito-latin-var.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: "Nunito";
+    font-style: normal;
+    font-weight: 500 800;
+    font-display: swap;
+    src: url("../fonts/nunito-latin-ext-var.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+    --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Nunito", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --bs-body-font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: var(--font-sans);
+}
+
+/* Headings and heading-styled elements use the display face */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.display-1, .display-2, .display-3, .display-4, .display-5, .display-6,
+.modal-title, .offcanvas-title, .card-title {
+    font-family: var(--font-display);
+    text-wrap: balance;
+}
+
+/* Large headings: slightly tighter tracking */
+h1, .h1, h2, .h2,
+.display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
+    letter-spacing: -0.01em;
+}
+
+/* Uppercase micro-labels set as headings stay in the UI face */
+h6.text-uppercase, .h6.text-uppercase {
+    font-family: var(--font-sans);
+}
+
+/* Body copy: avoid a lone word on the last line */
+p {
+    text-wrap: pretty;
+}
+
+/* Form controls inherit the UI face (some browsers default them to system UI) */
+button, input, select, textarea, optgroup {
+    font-family: inherit;
+}

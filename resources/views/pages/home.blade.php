@@ -6,7 +6,7 @@
 <!-- Hero Section -->
 <section class="hero-section" style="background: linear-gradient(rgba(28, 77, 94, 0.6), rgba(28, 77, 94, 0.6)), url('{{ asset('images/community_photo.jpg') }}') center/cover;">
     <div class="hero-content">
-        <h1>"Connecting Hearts to<br>Communities"</h1>
+        <h1>“Connecting Hearts to<br>Communities”</h1>
         <p>Empowering volunteers and organizations to<br>make a difference.</p>
         <button class="btn-browse-events" onclick="window.location.href='{{ url('/events') }}'">Browse Events</button>
     </div>

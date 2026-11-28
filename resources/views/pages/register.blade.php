@@ -91,7 +91,7 @@
 
                                     <div class="mb-4">
                                         <label class="form-label fw-bold">Bio</label>
-                                        <textarea name="bio" class="form-control @error('bio') is-invalid @enderror" rows="3" placeholder="Tell us about yourself and your interests...">{{ old('bio') }}</textarea>
+                                        <textarea name="bio" class="form-control @error('bio') is-invalid @enderror" rows="3" placeholder="Tell us about yourself and your interests…">{{ old('bio') }}</textarea>
                                         @error('bio')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror
@@ -119,7 +119,7 @@
                                         <div class="col-md-6 mb-3">
                                             <label class="form-label fw-bold">Organization Type *</label>
                                             <select name="org_type" class="form-select @error('org_type') is-invalid @enderror" required>
-                                                <option value="">Select type...</option>
+                                                <option value="">Select type…</option>
                                                 <option value="NGO" {{ old('org_type') == 'NGO' ? 'selected' : '' }}>NGO</option>
                                                 <option value="Non-Profit" {{ old('org_type') == 'Non-Profit' ? 'selected' : '' }}>Non-Profit</option>
                                                 <option value="Community Group" {{ old('org_type') == 'Community Group' ? 'selected' : '' }}>Community Group</option>
@@ -189,7 +189,7 @@
 
                                     <div class="mb-3">
                                         <label class="form-label fw-bold">Description *</label>
-                                        <textarea name="description" class="form-control @error('description') is-invalid @enderror" rows="3" placeholder="Tell us about your organization's mission and goals..." required>{{ old('description') }}</textarea>
+                                        <textarea name="description" class="form-control @error('description') is-invalid @enderror" rows="3" placeholder="Tell us about your organization's mission and goals…" required>{{ old('description') }}</textarea>
                                         @error('description')
                                             <div class="invalid-feedback">{{ $message }}</div>
                                         @enderror

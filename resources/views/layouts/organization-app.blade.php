@@ -9,6 +9,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    @include('partials.typography')
     <style>
         * {
             margin: 0;
@@ -17,7 +18,6 @@
         }
 
         body {
-            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
             background: #A8C9C5;
             overflow-x: hidden;
         }
@@ -106,7 +106,7 @@
 
         .sidebar-profile-info h3 {
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             line-height: 1.2;
         }
@@ -236,7 +236,7 @@
 
         .welcome-text h1 {
             font-size: 28px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             margin-bottom: 2px;
         }
@@ -340,7 +340,7 @@
 
         .card-title {
             font-size: 18px;
-            font-weight: 600;
+            font-weight: 700;
             color: #2C3E50;
             margin-bottom: 20px;
         }

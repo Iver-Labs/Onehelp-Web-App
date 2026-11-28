@@ -143,7 +143,7 @@
         </p>
         <div class="d-flex gap-3 justify-content-center flex-wrap">
             <a href="{{ url('/register') }}" class="btn btn-browse-events" style="display: inline-block;">Sign Up Now</a>
-            <a href="{{ url('/events') }}" class="btn" style="background: white; color: var(--navy); padding: 1rem 3rem; border-radius: 50px; border: 3px solid var(--navy); font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; text-decoration: none; display: inline-block;">Browse Events</a>
+            <a href="{{ url('/events') }}" class="btn" style="background: white; color: var(--navy); padding: 1rem 3rem; border-radius: 50px; border: 3px solid var(--navy); font-size: 1.1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; display: inline-block;">Browse Events</a>
         </div>
     </div>
 </section>
