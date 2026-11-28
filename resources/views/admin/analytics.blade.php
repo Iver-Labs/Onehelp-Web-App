@@ -177,7 +177,7 @@
     // Top Organizations Chart
     const topOrgsCtx = document.getElementById('topOrganizationsChart').getContext('2d');
     new Chart(topOrgsCtx, {
-        type: 'horizontalBar',
+        type: 'bar', // horizontal via indexAxis: 'y' (Chart.js 3+ removed 'horizontalBar')
         data: {
             labels: {!! json_encode($chartData['topOrganizations']->pluck('name')) !!},
             datasets: [{

@@ -14,91 +14,264 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
+    /** Date ranges (in days) the dashboard can show */
+    private const DASHBOARD_RANGES = [7, 30, 90];
+
     /**
      * Display the admin dashboard
      */
-    public function dashboard()
+    public function dashboard(Request $request)
     {
-        // Overall statistics
+        $range = in_array((int) $request->query('range'), self::DASHBOARD_RANGES, true)
+            ? (int) $request->query('range')
+            : 30;
+
+        // Current period = the last $range days including today; previous = the $range days before it
+        $periodStart = now()->startOfDay()->subDays($range - 1);
+        $periodEnd = now();
+        $prevStart = $periodStart->copy()->subDays($range);
+        $prevEnd = $periodStart->copy()->subSecond();
+        $today = now()->toDateString();
+
+        $between = fn ($query, $column, $from, $to) => $query->whereBetween($column, [$from, $to]);
+        $periodCounts = function ($model, $column = 'created_at') use ($between, $periodStart, $periodEnd, $prevStart, $prevEnd) {
+            return [
+                'current' => $between($model::query(), $column, $periodStart, $periodEnd)->count(),
+                'previous' => $between($model::query(), $column, $prevStart, $prevEnd)->count(),
+            ];
+        };
+
+        $kpis = [
+            'users' => ['total' => User::count()] + $periodCounts(User::class),
+            'organizations' => ['total' => Organization::count()] + $periodCounts(Organization::class),
+            'activeEvents' => [
+                'total' => Event::where('status', 'open')->where('event_date', '>=', $today)->count(),
+            ] + $periodCounts(Event::class),
+            'registrations' => ['total' => EventRegistration::count()] + $periodCounts(EventRegistration::class),
+        ];
+
         $stats = [
-            'totalUsers' => User::count(),
             'totalVolunteers' => Volunteer::count(),
-            'totalOrganizations' => Organization::count(),
             'totalEvents' => Event::count(),
-            'activeEvents' => Event::where('status', 'open')
-                ->where('event_date', '>=', now())
-                ->count(),
-            'completedEvents' => Event::whereDate('event_date', '<', now())->count(),
+            'completedEvents' => Event::where('event_date', '<', $today)->count(),
             'pendingVerifications' => OrganizationVerification::where('status', 'pending')->count(),
-            'totalRegistrations' => EventRegistration::count(),
+            'pendingRegistrations' => EventRegistration::where('status', 'pending')->count(),
             'approvedRegistrations' => EventRegistration::where('status', 'approved')->count(),
         ];
 
-        // Recent activities
-        $recentActivities = $this->getRecentActivities();
+        $attention = $this->getAttentionItems($stats);
+        $upcomingEvents = Event::with('organization')
+            ->where('status', 'open')
+            ->where('event_date', '>=', $today)
+            ->orderBy('event_date')
+            ->orderBy('start_time')
+            ->take(6)
+            ->get();
+        $trend = $this->getTrendData($range, $periodStart);
+        $activities = $this->getRecentActivities();
 
-        // Monthly statistics
-        $monthlyStats = $this->getMonthlyStats();
-
-        return view('admin.dashboard', compact('stats', 'recentActivities', 'monthlyStats'));
+        return view('admin.dashboard', compact(
+            'range', 'kpis', 'stats', 'attention', 'upcomingEvents', 'trend', 'activities'
+        ));
     }
 
     /**
-     * Get recent activities across the platform
+     * Things an admin should act on, most urgent first
+     */
+    private function getAttentionItems(array $stats)
+    {
+        $items = [];
+
+        if ($stats['pendingVerifications'] > 0) {
+            $n = $stats['pendingVerifications'];
+            $items[] = [
+                'tone' => 'warning',
+                'icon' => 'fa-building-circle-check',
+                'title' => $n . ' organization ' . ($n === 1 ? 'verification' : 'verifications') . ' waiting for review',
+                'detail' => 'Organizations can’t be trusted publicly until they’re verified.',
+                'action' => 'Review',
+                'url' => route('admin.verifications'),
+            ];
+        }
+
+        // Events in the next 14 days with under a quarter of spots filled
+        $lowSignup = Event::where('status', 'open')
+            ->whereBetween('event_date', [now()->toDateString(), now()->addDays(14)->toDateString()])
+            ->where('max_volunteers', '>', 0)
+            ->whereRaw('registered_count * 4 < max_volunteers')
+            ->orderBy('event_date')
+            ->take(3)
+            ->get();
+        foreach ($lowSignup as $event) {
+            $days = (int) now()->startOfDay()->diffInDays(Carbon::parse($event->event_date)->startOfDay(), false);
+            $items[] = [
+                'tone' => $days <= 7 ? 'serious' : 'warning',
+                'icon' => 'fa-user-clock',
+                'title' => "{$event->event_name} has few sign-ups",
+                'detail' => ($days <= 0 ? 'Today' : ($days === 1 ? 'Tomorrow' : "In {$days} days"))
+                    . " · {$event->registered_count} of {$event->max_volunteers} spots filled",
+                'action' => 'View event',
+                'url' => route('events.show', $event->event_id),
+            ];
+        }
+
+        if ($stats['pendingRegistrations'] > 0) {
+            $n = $stats['pendingRegistrations'];
+            $items[] = [
+                'tone' => 'info',
+                'icon' => 'fa-hourglass-half',
+                'title' => $n . ' volunteer ' . ($n === 1 ? 'application' : 'applications') . ' awaiting organizers',
+                'detail' => 'Organizers approve these; follow up if they sit for long.',
+                'action' => 'See events',
+                'url' => route('admin.events'),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * New users, events and registrations per day (7/30 days) or per week (90 days)
+     */
+    private function getTrendData(int $range, Carbon $periodStart)
+    {
+        $weekly = $range > 30;
+        $buckets = [];
+        $cursor = $periodStart->copy();
+        while ($cursor->lte(now())) {
+            $key = $weekly ? $cursor->copy()->startOfWeek()->toDateString() : $cursor->toDateString();
+            $buckets[$key] ??= [
+                'label' => $weekly
+                    ? 'Week of ' . $cursor->copy()->startOfWeek()->format('M j')
+                    : $cursor->format('M j'),
+                'short' => $weekly ? $cursor->copy()->startOfWeek()->format('M j') : $cursor->format('M j'),
+                'users' => 0, 'events' => 0, 'registrations' => 0,
+            ];
+            $cursor->addDay();
+        }
+
+        $sources = [
+            'users' => User::query(),
+            'events' => Event::query(),
+            'registrations' => EventRegistration::query(),
+        ];
+        foreach ($sources as $series => $query) {
+            $rows = $query->where('created_at', '>=', $periodStart)
+                ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+                ->groupBy('day')
+                ->pluck('total', 'day');
+            foreach ($rows as $day => $total) {
+                $date = Carbon::parse($day);
+                $key = $weekly ? $date->startOfWeek()->toDateString() : $date->toDateString();
+                if (isset($buckets[$key])) {
+                    $buckets[$key][$series] += (int) $total;
+                }
+            }
+        }
+
+        $buckets = array_values($buckets);
+
+        return [
+            'weekly' => $weekly,
+            'labels' => array_column($buckets, 'short'),
+            'tooltips' => array_column($buckets, 'label'),
+            'series' => [
+                'users' => array_column($buckets, 'users'),
+                'events' => array_column($buckets, 'events'),
+                'registrations' => array_column($buckets, 'registrations'),
+            ],
+            'rows' => $buckets,
+        ];
+    }
+
+    /**
+     * Latest activity across the platform (people, events, applications, verifications)
      */
     private function getRecentActivities()
     {
-        $activities = [];
+        $activities = collect();
 
-        // Recent user registrations
-        $recentUsers = User::orderBy('created_at', 'desc')->take(5)->get();
-        foreach ($recentUsers as $user) {
-            $activities[] = [
-                'message' => "New {$user->user_type} registered: {$user->email}",
-                'date' => Carbon::parse($user->created_at)->format('m/d/Y H:i'),
-                'type' => 'user',
-                'timestamp' => $user->created_at
-            ];
-        }
+        $displayName = function ($user) {
+            if (! $user) {
+                return 'Unknown user';
+            }
+            if ($user->user_type === 'volunteer' && $user->volunteer) {
+                return trim($user->volunteer->first_name . ' ' . $user->volunteer->last_name) ?: $user->email;
+            }
+            if ($user->user_type === 'organization' && $user->organization) {
+                return $user->organization->org_name;
+            }
+            return $user->email;
+        };
 
-        // Recent events
-        $recentEvents = Event::orderBy('created_at', 'desc')->take(5)->get();
-        foreach ($recentEvents as $event) {
-            $activities[] = [
-                'message' => "New event created: {$event->event_name}",
-                'date' => Carbon::parse($event->created_at)->format('m/d/Y H:i'),
-                'type' => 'event',
-                'timestamp' => $event->created_at
-            ];
-        }
+        User::with(['volunteer', 'organization'])->whereNotNull('created_at')
+            ->orderByDesc('created_at')->take(10)->get()
+            ->each(function ($user) use ($activities, $displayName) {
+                $activities->push([
+                    'type' => 'people',
+                    'icon' => match ($user->user_type) {
+                        'organization' => 'fa-building',
+                        'admin' => 'fa-user-shield',
+                        default => 'fa-user-plus',
+                    },
+                    'subject' => $displayName($user),
+                    'text' => match ($user->user_type) {
+                        'organization' => 'joined as an organization',
+                        'admin' => 'was added as an admin',
+                        default => 'signed up as a volunteer',
+                    },
+                    'meta' => $user->email,
+                    'url' => route('admin.users', ['search' => $user->email]),
+                    'at' => Carbon::parse($user->created_at),
+                ]);
+            });
 
-        // Sort by timestamp
-        usort($activities, function($a, $b) {
-            return strtotime($b['timestamp']) - strtotime($a['timestamp']);
-        });
+        Event::with('organization')->whereNotNull('created_at')
+            ->orderByDesc('created_at')->take(10)->get()
+            ->each(function ($event) use ($activities) {
+                $activities->push([
+                    'type' => 'events',
+                    'icon' => 'fa-calendar-plus',
+                    'subject' => $event->organization->org_name ?? 'An organization',
+                    'text' => 'created ' . $event->event_name,
+                    'meta' => Carbon::parse($event->event_date)->format('M j, Y'),
+                    'url' => route('events.show', $event->event_id),
+                    'at' => Carbon::parse($event->created_at),
+                ]);
+            });
 
-        return collect($activities)->take(10);
-    }
+        EventRegistration::with(['volunteer', 'event'])->whereNotNull('created_at')
+            ->orderByDesc('created_at')->take(10)->get()
+            ->each(function ($registration) use ($activities) {
+                $name = $registration->volunteer
+                    ? trim($registration->volunteer->first_name . ' ' . $registration->volunteer->last_name)
+                    : 'A volunteer';
+                $activities->push([
+                    'type' => 'registrations',
+                    'icon' => 'fa-clipboard-check',
+                    'subject' => $name ?: 'A volunteer',
+                    'text' => 'applied to ' . ($registration->event->event_name ?? 'an event'),
+                    'meta' => ucfirst($registration->status ?? 'pending'),
+                    'url' => $registration->event ? route('events.show', $registration->event_id) : null,
+                    'at' => Carbon::parse($registration->created_at),
+                ]);
+            });
 
-    /**
-     * Get monthly statistics
-     */
-    private function getMonthlyStats()
-    {
-        $currentMonth = Carbon::now()->month;
-        $currentYear = Carbon::now()->year;
+        OrganizationVerification::with('organization')->whereNotNull('submitted_at')
+            ->orderByDesc('submitted_at')->take(10)->get()
+            ->each(function ($verification) use ($activities) {
+                $activities->push([
+                    'type' => 'verifications',
+                    'icon' => 'fa-file-shield',
+                    'subject' => $verification->organization->org_name ?? 'An organization',
+                    'text' => 'requested verification',
+                    'meta' => ucfirst($verification->status ?? 'pending'),
+                    'url' => route('admin.verifications'),
+                    'at' => Carbon::parse($verification->submitted_at),
+                ]);
+            });
 
-        return [
-            'newUsers' => User::whereMonth('created_at', $currentMonth)
-                ->whereYear('created_at', $currentYear)
-                ->count(),
-            'newEvents' => Event::whereMonth('created_at', $currentMonth)
-                ->whereYear('created_at', $currentYear)
-                ->count(),
-            'newRegistrations' => EventRegistration::whereMonth('created_at', $currentMonth)
-                ->whereYear('created_at', $currentYear)
-                ->count(),
-        ];
+        return $activities->sortByDesc('at')->take(15)->values();
     }
 
     /**
