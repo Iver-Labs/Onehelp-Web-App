@@ -419,20 +419,20 @@
             display: flex;
         }
 
-        .featured-events .event-card {
+        :is(.featured-events, .event-browse) .event-card {
             width: 100%;
         }
 
-        .featured-events .event-image {
+        :is(.featured-events, .event-browse) .event-image {
             height: auto;
             aspect-ratio: 4 / 3;
         }
 
-        .featured-events .event-content {
+        :is(.featured-events, .event-browse) .event-content {
             padding: 1.25rem 1.25rem 1.5rem;
         }
 
-        .featured-events .event-title {
+        :is(.featured-events, .event-browse) .event-title {
             font-size: 1.2rem;
             line-height: 1.3;
             margin-bottom: 0.35rem;
@@ -442,11 +442,11 @@
             overflow: hidden;
         }
 
-        .featured-events .event-org {
+        :is(.featured-events, .event-browse) .event-org {
             margin-bottom: 0.75rem;
         }
 
-        .featured-events .event-description {
+        :is(.featured-events, .event-browse) .event-description {
             margin-bottom: 1.25rem;
             display: -webkit-box;
             -webkit-line-clamp: 3;
@@ -454,17 +454,17 @@
             overflow: hidden;
         }
 
-        .featured-events .event-meta {
+        :is(.featured-events, .event-browse) .event-meta {
             flex-wrap: wrap;
             gap: 0.5rem 1.25rem;
             margin-top: auto;
         }
 
-        .featured-events .event-tags {
+        :is(.featured-events, .event-browse) .event-tags {
             margin-bottom: 1.25rem;
         }
 
-        .featured-events .btn-view-details {
+        :is(.featured-events, .event-browse) .btn-view-details {
             display: block;
             width: 100%;
             padding: 0.75rem 1rem;

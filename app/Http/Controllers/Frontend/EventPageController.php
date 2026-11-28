@@ -13,14 +13,51 @@ use Illuminate\Support\Facades\Auth;
 class EventPageController extends Controller
 {
     // Show all events (for /events)
-    public function index()
+    public function index(Request $request)
     {
-        $events = Event::with(['organization', 'images'])
-            ->where('status', 'open')
-            ->where('event_date', '>=', now())
-            ->latest()
-            ->paginate(12);
-        return view('pages.events', compact('events'));
+        $upcoming = fn () => Event::where('status', 'open')
+            ->where('event_date', '>=', now()->toDateString());
+
+        $query = $upcoming()->with(['organization', 'images']);
+
+        // Search (grouped so it doesn't bypass the other filters)
+        if ($request->filled('search')) {
+            $term = '%' . $request->search . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('event_name', 'like', $term)
+                  ->orWhere('description', 'like', $term)
+                  ->orWhere('location', 'like', $term);
+            });
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
+        }
+
+        if ($request->filled('location')) {
+            $query->where('location', $request->location);
+        }
+
+        // Events on or after the chosen date
+        if ($request->filled('date')) {
+            try {
+                $query->where('event_date', '>=', Carbon::parse($request->date)->toDateString());
+            } catch (\Throwable $e) {
+                // Ignore an unparseable date instead of failing the page
+            }
+        }
+
+        $events = $query->orderBy('event_date')->orderBy('start_time')
+            ->paginate(12)
+            ->withQueryString();
+
+        // Filter options come from the events that can actually be shown
+        $categories = $upcoming()->whereNotNull('category')->where('category', '!=', '')
+            ->distinct()->orderBy('category')->pluck('category');
+        $locations = $upcoming()->whereNotNull('location')->where('location', '!=', '')
+            ->distinct()->orderBy('location')->pluck('location');
+
+        return view('pages.events', compact('events', 'categories', 'locations'));
     }
 
     // Show one event (for /events/{id})
